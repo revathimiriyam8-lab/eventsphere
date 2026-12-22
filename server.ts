@@ -1185,3 +1185,173 @@ async function startServer() {
         };
         return updated;
       })
+    );
+    if (!updated) {
+      res.status(404).json({ error: 'Vendor not found.' });
+      return;
+    }
+    await logActivity('vendors', 'Updated vendor', `Updated ${(updated as Vendor).name}.`, req.user!.name);
+    res.json({ vendor: updated });
+  });
+
+  app.post('/api/vendors/:id/payments', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { id } = req.params;
+    const body = req.body ?? {};
+    const amount = Number(body.amount);
+    if (!isValidNonNegativeMoney(amount) || amount <= 0) {
+      res.status(400).json({ error: 'Payment amount must be greater than zero.' });
+      return;
+    }
+    const vendors = readJsonSync<Vendor[]>(FILES.vendors, []);
+    const vendor = vendors.find((v) => v.id === id);
+    if (!vendor) {
+      res.status(404).json({ error: 'Vendor not found.' });
+      return;
+    }
+
+    const payment = {
+      id: createId('pay'),
+      amount,
+      date: String(body.date || new Date().toISOString().slice(0, 10)),
+      method: (body.method || 'Bank transfer') as Vendor['payments'][number]['method'],
+      reference: String(body.reference ?? '').trim() || `REF-${Date.now().toString().slice(-5)}`,
+      note: String(body.note ?? '').trim() || 'Vendor installment payment',
+    };
+
+    await mutateJson<Vendor[]>(FILES.vendors, [], (list) =>
+      list.map((v) => (v.id === id ? { ...v, payments: [...v.payments, payment], updatedAt: new Date().toISOString() } : v))
+    );
+
+    // Automatically synchronize payment into Budget Expenses
+    const targetEventId = body.eventId || vendor.eventIds[0];
+    if (targetEventId) {
+      const budgets = readJsonSync<BudgetCategory[]>(FILES.budgets, []);
+      const matchingCat = budgets.find((b) => b.eventId === targetEventId);
+      const syncedExpense: Expense = {
+        id: createId('exp'),
+        eventId: targetEventId,
+        categoryId: matchingCat?.id ?? '',
+        vendorId: vendor.id,
+        title: `${vendor.name} — ${payment.note}`,
+        amount: payment.amount,
+        paidAmount: payment.amount,
+        date: payment.date,
+        dueDate: payment.date,
+        status: 'Paid',
+        reference: payment.reference,
+        notes: `Recorded via Vendor Management (${payment.method}).`,
+        source: 'vendor',
+        vendorPaymentId: payment.id,
+        createdAt: new Date().toISOString(),
+      };
+      await mutateJson<Expense[]>(FILES.expenses, [], (list) => [syncedExpense, ...list]);
+    }
+
+    await logActivity('vendors', 'Recorded payment', `Recorded ${amount.toFixed(2)} payment to ${vendor.name}.`, req.user!.name, targetEventId);
+    res.status(201).json({ payment });
+  });
+
+  app.delete('/api/vendors/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { id } = req.params;
+    const vendors = readJsonSync<Vendor[]>(FILES.vendors, []);
+    const target = vendors.find((v) => v.id === id);
+    if (!target) {
+      res.status(404).json({ error: 'Vendor not found.' });
+      return;
+    }
+    await mutateJson<Vendor[]>(FILES.vendors, [], (list) => list.filter((v) => v.id !== id));
+    await logActivity('vendors', 'Deleted vendor', `Removed vendor "${target.name}".`, req.user!.name);
+    res.json({ ok: true });
+  });
+
+  // =========================================================================
+  // Module 6 — Budget Management & Expenses
+  // =========================================================================
+  app.get('/api/budgets', requireAuth, (req: AuthedRequest, res: Response) => {
+    const eventId = String(req.query.eventId ?? '').trim();
+    const events = readJsonSync<EventRecord[]>(FILES.events, []);
+    const categories = readJsonSync<BudgetCategory[]>(FILES.budgets, []);
+    const expenses = readJsonSync<Expense[]>(FILES.expenses, []);
+
+    const scopedEvents = eventId ? events.filter((e) => e.id === eventId) : events;
+    const scopedCategories = eventId ? categories.filter((c) => c.eventId === eventId) : categories;
+    const scopedExpenses = eventId ? expenses.filter((x) => x.eventId === eventId) : expenses;
+
+    const totalBudget = sumMoney(scopedEvents.map((e) => e.estimatedBudget));
+    const totalAllocated = sumMoney(scopedCategories.map((c) => c.allocatedAmount));
+    const totalSpent = sumMoney(scopedExpenses.map((x) => x.amount));
+    const totalPaid = sumMoney(scopedExpenses.map((x) => x.paidAmount));
+    const outstanding = Math.max(0, subMoney(totalSpent, totalPaid));
+    const remaining = subMoney(totalBudget, totalSpent);
+    const utilization = totalBudget > 0 ? Number(((totalSpent / totalBudget) * 100).toFixed(1)) : 0;
+
+    const categoryStats = scopedCategories.map((c) => {
+      const actual = sumMoney(scopedExpenses.filter((x) => x.categoryId === c.id).map((x) => x.amount));
+      const paid = sumMoney(scopedExpenses.filter((x) => x.categoryId === c.id).map((x) => x.paidAmount));
+      return { ...c, actualSpent: actual, paidAmount: paid, remaining: subMoney(c.allocatedAmount, actual) };
+    });
+
+    res.json({
+      summary: { totalBudget, totalAllocated, totalSpent, totalPaid, outstanding, remaining, utilization },
+      categories: categoryStats,
+      expenses: scopedExpenses.sort((a, b) => b.date.localeCompare(a.date)),
+    });
+  });
+
+  app.post('/api/budgets', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { eventId, name, allocatedAmount, notes } = req.body ?? {};
+    if (!eventId || !String(name ?? '').trim()) {
+      res.status(400).json({ error: 'Event and category name are required.' });
+      return;
+    }
+    if (!isValidNonNegativeMoney(allocatedAmount)) {
+      res.status(400).json({ error: 'Allocated amount must be a valid non negative value.' });
+      return;
+    }
+    const category: BudgetCategory = {
+      id: createId('bcat'),
+      eventId,
+      name: String(name).trim(),
+      allocatedAmount: Number(allocatedAmount),
+      notes: String(notes ?? '').trim(),
+    };
+    await mutateJson<BudgetCategory[]>(FILES.budgets, [], (list) => [...list, category]);
+    await logActivity('budgets', 'Created budget category', `Added "${category.name}" (${category.allocatedAmount.toFixed(2)}).`, req.user!.name, eventId);
+    res.status(201).json({ category });
+  });
+
+  app.delete('/api/budgets/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    await mutateJson<BudgetCategory[]>(FILES.budgets, [], (list) => list.filter((b) => b.id !== req.params.id));
+    res.json({ ok: true });
+  });
+
+  app.post('/api/expenses', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const body = req.body ?? {};
+    const title = String(body.title ?? '').trim();
+    const amount = Number(body.amount);
+    const paidAmount = Number(body.paidAmount ?? 0);
+
+    if (!title || !body.eventId) {
+      res.status(400).json({ error: 'Expense title and event are required.' });
+      return;
+    }
+    if (!isValidNonNegativeMoney(amount) || amount <= 0) {
+      res.status(400).json({ error: 'Expense amount must be greater than zero.' });
+      return;
+    }
+    if (!isValidNonNegativeMoney(paidAmount) || paidAmount > amount) {
+      res.status(400).json({ error: 'Paid amount must be between zero and the expense total.' });
+      return;
+    }
+    const status: Expense['status'] = paidAmount >= amount ? 'Paid' : paidAmount > 0 ? 'Partial' : 'Unpaid';
+    const expense: Expense = {
+      id: createId('exp'),
+      eventId: String(body.eventId),
+      categoryId: String(body.categoryId ?? ''),
+      vendorId: body.vendorId || null,
+      title,
+      amount,
+      paidAmount,
+      date: String(body.date || new Date().toISOString().slice(0, 10)),
+      dueDate: String(body.dueDate || body.date || new Date().toISOString().slice(0, 10)),
+      status,
