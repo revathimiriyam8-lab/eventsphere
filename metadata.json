@@ -1,3 +1,6 @@
 {
   "name": "EventSphere",
   "description": "Event management studio with local JSON storage covering events, guests, seating, vendors, budgets, schedules, tasks, and analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
