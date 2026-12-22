@@ -402,3 +402,84 @@ body {
   font-size: 0.875rem;
   line-height: 1.25rem;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border: 1px solid var(--border-secondary);
+  transition: background-color 300ms var(--ease-editorial), border-color 300ms var(--ease-editorial), transform 200ms var(--ease-editorial);
+}
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--action-secondary-hover);
+  border-color: var(--border-strong);
+}
+.btn-secondary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  min-height: 40px;
+  border-radius: 8px;
+  background-color: var(--action-error);
+  color: var(--text-inverted);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border: 1px solid var(--action-error);
+  transition: background-color 300ms var(--ease-editorial), transform 200ms var(--ease-editorial);
+}
+.btn-danger:hover:not(:disabled) {
+  background-color: var(--action-error-hover);
+}
+.btn-danger:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  min-height: 40px;
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 300ms var(--ease-editorial), color 300ms var(--ease-editorial), transform 200ms var(--ease-editorial);
+}
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--surface-secondary);
+  color: var(--text-primary);
+}
+.btn-ghost:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Inputs */
+.es-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background-color: var(--surface-primary);
+  border: 1px solid var(--border-secondary);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  transition: border-color 300ms var(--ease-editorial), background-color 300ms var(--ease-editorial);
+}
+.es-input::placeholder {
+  color: var(--text-muted);
+}
+.es-input:hover:not(:disabled) {
+  border-color: var(--border-strong);
