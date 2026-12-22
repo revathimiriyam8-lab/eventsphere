@@ -91,3 +91,49 @@ export function streamEventSpherePdf(res: Response, input: ReportPdfInput): void
       `${evt.date}  ·  ${evt.category}  ·  ${evt.status}  ·  ${evtGuests} guests`,
       52,
       rowY + 13,
+      { width: 320 }
+    );
+    doc.fillColor(accent).fontSize(9.5).font('Helvetica-Bold').text(
+      `${formatCurrency(evtSpend, input.currency)} / ${formatCurrency(evt.estimatedBudget, input.currency)}`,
+      350,
+      rowY + 2,
+      { width: 195, align: 'right' }
+    );
+    doc.y = rowY + 32;
+    doc.moveTo(52, doc.y - 4).lineTo(545, doc.y - 4).strokeColor('#F0E7DB').lineWidth(0.5).stroke();
+  }
+
+  doc.moveDown(1);
+
+  // Vendor balances
+  if (doc.y > 680) doc.addPage();
+  doc.fillColor(primary).fontSize(13).font('Helvetica-Bold').text('3. Vendor Contract Balances', 48);
+  doc.moveTo(48, doc.y + 4).lineTo(547, doc.y + 4).strokeColor(rule).lineWidth(1).stroke();
+  doc.moveDown(0.7);
+
+  for (const v of input.vendors.slice(0, 12)) {
+    if (doc.y > 740) doc.addPage();
+    const paid = sumMoney(v.payments.map((p) => p.amount));
+    const balance = Math.max(0, sumMoney([v.contractAmount, -paid]));
+    const rowY = doc.y;
+    doc.fillColor(ink).fontSize(9.5).font('Helvetica-Bold').text(v.name, 52, rowY, { width: 220 });
+    doc.fillColor(muted).fontSize(9).font('Helvetica').text(v.category, 275, rowY, { width: 90 });
+    doc.fillColor(ink).fontSize(9).font('Helvetica').text(
+      `Paid ${formatCurrency(paid, input.currency)} · Due ${formatCurrency(balance, input.currency)}`,
+      365,
+      rowY,
+      { width: 180, align: 'right' }
+    );
+    doc.y = rowY + 19;
+  }
+
+  doc.moveDown(1.5);
+  doc.fillColor(muted).fontSize(8.5).font('Helvetica').text(
+    'EventSphere local demonstration report. All calculations originate directly from stored JSON data.',
+    48,
+    doc.y,
+    { align: 'center', width: 499 }
+  );
+
+  doc.end();
+}
