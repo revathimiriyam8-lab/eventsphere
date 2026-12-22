@@ -1524,3 +1524,173 @@ async function startServer() {
   app.delete('/api/schedules/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
     await mutateJson<ScheduleSession[]>(FILES.schedules, [], (list) => list.filter((s) => s.id !== req.params.id));
     res.json({ ok: true });
+  });
+
+  // =========================================================================
+  // Module 8 — Task Management
+  // =========================================================================
+  app.get('/api/tasks', requireAuth, (_req: AuthedRequest, res: Response) => {
+    const tasks = readJsonSync<Task[]>(FILES.tasks, []);
+    res.json({ tasks });
+  });
+
+  app.post('/api/tasks', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const body = req.body ?? {};
+    const title = String(body.title ?? '').trim();
+    if (!title) {
+      res.status(400).json({ error: 'Task title is required.' });
+      return;
+    }
+    const now = new Date().toISOString();
+    const task: Task = {
+      id: createId('tsk'),
+      eventId: String(body.eventId ?? ''),
+      title,
+      description: String(body.description ?? '').trim(),
+      assignee: String(body.assignee ?? req.user!.name).trim(),
+      priority: body.priority || 'Medium',
+      status: body.status || 'To do',
+      dueDate: String(body.dueDate ?? '').slice(0, 10),
+      checklist: Array.isArray(body.checklist) ? body.checklist : [],
+      completedAt: body.status === 'Completed' ? now : null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await mutateJson<Task[]>(FILES.tasks, [], (list) => [task, ...list]);
+    await logActivity('tasks', 'Created task', `Created task "${task.title}".`, req.user!.name, task.eventId || undefined);
+    res.status(201).json({ task });
+  });
+
+  app.put('/api/tasks/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { id } = req.params;
+    const body = req.body ?? {};
+    let updated: Task | null = null;
+    await mutateJson<Task[]>(FILES.tasks, [], (list) =>
+      list.map((t) => {
+        if (t.id !== id) return t;
+        const nextStatus = body.status ?? t.status;
+        updated = {
+          ...t,
+          eventId: body.eventId !== undefined ? String(body.eventId) : t.eventId,
+          title: body.title !== undefined ? String(body.title).trim() || t.title : t.title,
+          description: body.description !== undefined ? String(body.description).trim() : t.description,
+          assignee: body.assignee !== undefined ? String(body.assignee).trim() : t.assignee,
+          priority: body.priority ?? t.priority,
+          status: nextStatus,
+          dueDate: body.dueDate !== undefined ? String(body.dueDate).slice(0, 10) : t.dueDate,
+          checklist: Array.isArray(body.checklist) ? body.checklist : t.checklist,
+          completedAt: nextStatus === 'Completed' ? (t.completedAt || new Date().toISOString()) : null,
+          updatedAt: new Date().toISOString(),
+        };
+        return updated;
+      })
+    );
+    if (!updated) {
+      res.status(404).json({ error: 'Task not found.' });
+      return;
+    }
+    if (body.status === 'Completed') {
+      await logActivity('tasks', 'Completed task', `Completed "${(updated as Task).title}".`, req.user!.name, (updated as Task).eventId || undefined);
+    }
+    res.json({ task: updated });
+  });
+
+  app.delete('/api/tasks/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    await mutateJson<Task[]>(FILES.tasks, [], (list) => list.filter((t) => t.id !== req.params.id));
+    res.json({ ok: true });
+  });
+
+  // =========================================================================
+  // Module 9 — Reports & Analytics + CSV / PDF Exports
+  // =========================================================================
+  function buildReportScope(query: Request['query']) {
+    const eventId = String(query.eventId ?? '').trim();
+    const from = String(query.from ?? '').trim();
+    const to = String(query.to ?? '').trim();
+
+    const allEvents = readJsonSync<EventRecord[]>(FILES.events, []);
+    const allGuests = readJsonSync<Guest[]>(FILES.guests, []);
+    const allVendors = readJsonSync<Vendor[]>(FILES.vendors, []);
+    const allExpenses = readJsonSync<Expense[]>(FILES.expenses, []);
+    const allTasks = readJsonSync<Task[]>(FILES.tasks, []);
+
+    const events = allEvents.filter((e) => {
+      if (eventId && eventId !== 'All' && e.id !== eventId) return false;
+      if (from && e.date < from) return false;
+      if (to && e.date > to) return false;
+      return true;
+    });
+    const ids = new Set(events.map((e) => e.id));
+    const guests = allGuests.filter((g) => ids.has(g.eventId));
+    const expenses = allExpenses.filter((x) => ids.has(x.eventId));
+    const tasks = allTasks.filter((t) => ids.has(t.eventId));
+    const vendors = eventId && eventId !== 'All'
+      ? allVendors.filter((v) => v.eventIds.includes(eventId))
+      : allVendors;
+
+    const filterLabel = eventId && eventId !== 'All'
+      ? (events[0]?.name ?? 'Selected event')
+      : (from || to ? `${from || 'Start'} to ${to || 'Present'}` : 'All Events');
+
+    return { events, guests, vendors, expenses, tasks, filterLabel };
+  }
+
+  app.get('/api/reports', requireAuth, (req: AuthedRequest, res: Response) => {
+    const { events, guests, vendors, expenses, tasks } = buildReportScope(req.query);
+
+    const rsvpData = ['Accepted', 'Pending', 'Maybe', 'Declined'].map((status) => ({
+      name: status,
+      value: guests.filter((g) => g.rsvpStatus === status).length,
+    }));
+
+    const attendanceData = ['Checked in', 'Not checked in', 'No show'].map((status) => ({
+      name: status,
+      value: guests.filter((g) => g.attendanceStatus === status).length,
+    }));
+
+    const eventComparison = events.map((e) => {
+      const evtExpenses = expenses.filter((x) => x.eventId === e.id);
+      const actual = sumMoney(evtExpenses.map((x) => x.amount));
+      const paid = sumMoney(evtExpenses.map((x) => x.paidAmount));
+      const evtGuests = guests.filter((g) => g.eventId === e.id);
+      const evtTasks = tasks.filter((t) => t.eventId === e.id);
+      return {
+        id: e.id,
+        name: e.name,
+        shortName: e.name.length > 18 ? `${e.name.slice(0, 16)}...` : e.name,
+        date: e.date,
+        category: e.category,
+        status: e.status,
+        plannedBudget: e.estimatedBudget,
+        actualSpend: actual,
+        paidAmount: paid,
+        utilization: e.estimatedBudget > 0 ? Number(((actual / e.estimatedBudget) * 100).toFixed(1)) : 0,
+        registeredGuests: evtGuests.length,
+        acceptedGuests: evtGuests.filter((g) => g.rsvpStatus === 'Accepted').length,
+        checkedInGuests: evtGuests.filter((g) => g.attendanceStatus === 'Checked in').length,
+        completedTasks: evtTasks.filter((t) => t.status === 'Completed').length,
+        totalTasks: evtTasks.length,
+      };
+    });
+
+    const vendorSpend = vendors.map((v) => {
+      const paid = sumMoney(v.payments.map((p) => p.amount));
+      return {
+        id: v.id,
+        name: v.name,
+        category: v.category,
+        contractAmount: v.contractAmount,
+        paidAmount: paid,
+        balance: Math.max(0, subMoney(v.contractAmount, paid)),
+        rating: v.rating,
+      };
+    });
+
+    const taskBreakdown = ['To do', 'In progress', 'Review', 'Completed'].map((status) => ({
+      name: status,
+      count: tasks.filter((t) => t.status === status).length,
+    }));
+
+    const totalBudget = sumMoney(events.map((e) => e.estimatedBudget));
+    const totalActual = sumMoney(expenses.map((x) => x.amount));
+    const totalPaid = sumMoney(expenses.map((x) => x.paidAmount));
