@@ -208,3 +208,73 @@ export interface ActivityLog {
   id: string;
   module:
     | 'auth'
+    | 'events'
+    | 'guests'
+    | 'seating'
+    | 'vendors'
+    | 'budgets'
+    | 'schedules'
+    | 'tasks'
+    | 'reports'
+    | 'settings';
+  action: string;
+  detail: string;
+  actor: string;
+  eventId?: string;
+  createdAt: string;
+}
+
+export interface AppSettings {
+  currency: string;
+  dateFormat: 'MMM d, yyyy' | 'dd/MM/yyyy' | 'yyyy-MM-dd';
+  studioName: string;
+  defaultEventCapacity: number;
+  sessionTimeoutHours: number;
+  notificationsEnabled: boolean;
+  emailDigestEnabled: boolean;
+  autoCheckInAlert: boolean;
+  dismissedNotificationIds: string[];
+}
+
+export interface SessionRecord {
+  token: string;
+  userId: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  detail: string;
+  category: 'Task' | 'Payment' | 'Event' | 'Schedule';
+  severity: 'info' | 'warning' | 'danger';
+  date: string;
+  targetPath: string;
+  dismissed: boolean;
+}
+
+export interface AuthState {
+  user: SafeUser | null;
+  settings: AppSettings;
+}
+
+export type AppRoute =
+  | 'landing'
+  | 'login'
+  | 'register'
+  | 'dashboard'
+  | 'events'
+  | 'guests'
+  | 'seating'
+  | 'vendors'
+  | 'budgets'
+  | 'schedules'
+  | 'tasks'
+  | 'reports'
+  | 'settings'
+  | 'profile'
+  | 'notifications'
+  | 'activity'
+  | 'help'
+  | 'not-found';
