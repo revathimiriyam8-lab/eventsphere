@@ -483,3 +483,83 @@ body {
 }
 .es-input:hover:not(:disabled) {
   border-color: var(--border-strong);
+}
+.es-input:focus {
+  outline: 2px solid var(--primary-500);
+  outline-offset: 0px;
+  border-color: var(--primary-500);
+}
+
+/* Flat editorial card surface — full all-around hairline border, never single-side */
+.es-surface {
+  background-color: var(--surface-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: 16px;
+}
+
+/* Scroll reveal animation (B7) */
+.reveal-hidden {
+  opacity: 0;
+  transform: translateY(32px);
+}
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 700ms var(--ease-editorial), transform 700ms var(--ease-editorial);
+}
+
+/* Horizontal hairline divider instead of single-side border */
+.es-divider {
+  width: 100%;
+  height: 1px;
+  background-color: var(--border-primary);
+  flex-shrink: 0;
+}
+
+/* Reduced motion support (B7 & B11) */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal-hidden {
+    opacity: 1;
+    transform: none;
+  }
+  .reveal-visible,
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-ghost {
+    transition-property: opacity, color, background-color, border-color;
+    transform: none !important;
+  }
+}
+
+@keyframes fadeUpLink {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Print layout for printable guest lists, agendas, and reports */
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #252322 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-full {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border: none !important;
+  }
+}
