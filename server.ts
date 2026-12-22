@@ -1355,3 +1355,172 @@ async function startServer() {
       date: String(body.date || new Date().toISOString().slice(0, 10)),
       dueDate: String(body.dueDate || body.date || new Date().toISOString().slice(0, 10)),
       status,
+      reference: String(body.reference ?? '').trim(),
+      notes: String(body.notes ?? '').trim(),
+      source: 'manual',
+      createdAt: new Date().toISOString(),
+    };
+    await mutateJson<Expense[]>(FILES.expenses, [], (list) => [expense, ...list]);
+    await logActivity('budgets', 'Added expense', `Recorded "${expense.title}" (${expense.amount.toFixed(2)}).`, req.user!.name, expense.eventId);
+    res.status(201).json({ expense });
+  });
+
+  app.put('/api/expenses/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { id } = req.params;
+    const body = req.body ?? {};
+    let errorMsg = '';
+    let updated: Expense | null = null;
+    await mutateJson<Expense[]>(FILES.expenses, [], (list) =>
+      list.map((x) => {
+        if (x.id !== id) return x;
+        const amount = body.amount !== undefined ? Number(body.amount) : x.amount;
+        const paidAmount = body.paidAmount !== undefined ? Number(body.paidAmount) : x.paidAmount;
+        if (!isValidNonNegativeMoney(amount) || amount <= 0 || !isValidNonNegativeMoney(paidAmount) || paidAmount > amount) {
+          errorMsg = 'Invalid amount or paid amount exceeds total expense.';
+          return x;
+        }
+        const status: Expense['status'] = paidAmount >= amount ? 'Paid' : paidAmount > 0 ? 'Partial' : 'Unpaid';
+        updated = {
+          ...x,
+          title: body.title !== undefined ? String(body.title).trim() || x.title : x.title,
+          categoryId: body.categoryId ?? x.categoryId,
+          amount,
+          paidAmount,
+          status,
+          date: body.date ?? x.date,
+          dueDate: body.dueDate ?? x.dueDate,
+          reference: body.reference ?? x.reference,
+          notes: body.notes ?? x.notes,
+        };
+        return updated;
+      })
+    );
+    if (errorMsg) {
+      res.status(400).json({ error: errorMsg });
+      return;
+    }
+    if (!updated) {
+      res.status(404).json({ error: 'Expense not found.' });
+      return;
+    }
+    await logActivity('budgets', 'Updated expense', `Updated "${(updated as Expense).title}".`, req.user!.name, (updated as Expense).eventId);
+    res.json({ expense: updated });
+  });
+
+  app.delete('/api/expenses/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    await mutateJson<Expense[]>(FILES.expenses, [], (list) => list.filter((x) => x.id !== req.params.id));
+    res.json({ ok: true });
+  });
+
+  app.get('/api/expenses/export/csv', requireAuth, (req: AuthedRequest, res: Response) => {
+    const eventId = String(req.query.eventId ?? '').trim();
+    const events = readJsonSync<EventRecord[]>(FILES.events, []);
+    const categories = readJsonSync<BudgetCategory[]>(FILES.budgets, []);
+    const expenses = readJsonSync<Expense[]>(FILES.expenses, []);
+    const filtered = eventId ? expenses.filter((x) => x.eventId === eventId) : expenses;
+
+    const header = ['Title', 'Event', 'Category', 'Date', 'Due Date', 'Amount', 'Paid', 'Balance', 'Status', 'Reference'];
+    const rows = filtered.map((x) => [
+      x.title,
+      events.find((e) => e.id === x.eventId)?.name ?? x.eventId,
+      categories.find((c) => c.id === x.categoryId)?.name ?? 'General',
+      x.date,
+      x.dueDate,
+      x.amount.toFixed(2),
+      x.paidAmount.toFixed(2),
+      Math.max(0, subMoney(x.amount, x.paidAmount)).toFixed(2),
+      x.status,
+      x.reference,
+    ]);
+    const csv = [header, ...rows].map((r) => r.map(escapeCsvCell).join(',')).join('\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="eventsphere-expenses.csv"');
+    res.send(csv);
+  });
+
+  // =========================================================================
+  // Module 7 — Schedule & Agenda (+ Overlap Detection)
+  // =========================================================================
+  app.get('/api/schedules', requireAuth, (req: AuthedRequest, res: Response) => {
+    const eventId = String(req.query.eventId ?? '').trim();
+    const all = readJsonSync<ScheduleSession[]>(FILES.schedules, []);
+    const scoped = eventId ? all.filter((s) => s.eventId === eventId) : all;
+    const sorted = [...scoped].sort((a, b) => {
+      if (a.date !== b.date) return a.date.localeCompare(b.date);
+      if (a.startTime !== b.startTime) return a.startTime.localeCompare(b.startTime);
+      return a.order - b.order;
+    });
+    const overlaps = detectSessionOverlaps(sorted);
+    res.json({ sessions: sorted, overlaps });
+  });
+
+  app.post('/api/schedules', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const body = req.body ?? {};
+    const title = String(body.title ?? '').trim();
+    if (!title || !body.eventId || !body.date || !body.startTime || !body.endTime) {
+      res.status(400).json({ error: 'Title, event, date, start time, and end time are required.' });
+      return;
+    }
+    if (timeToMinutes(body.endTime) <= timeToMinutes(body.startTime)) {
+      res.status(400).json({ error: 'End time must be after start time.' });
+      return;
+    }
+    const existing = readJsonSync<ScheduleSession[]>(FILES.schedules, []);
+    const session: ScheduleSession = {
+      id: createId('sch'),
+      eventId: String(body.eventId),
+      title,
+      date: String(body.date).slice(0, 10),
+      startTime: String(body.startTime),
+      endTime: String(body.endTime),
+      speaker: String(body.speaker ?? '').trim(),
+      location: String(body.location ?? '').trim(),
+      description: String(body.description ?? '').trim(),
+      order: existing.filter((s) => s.eventId === body.eventId).length + 1,
+      createdAt: new Date().toISOString(),
+    };
+    await mutateJson<ScheduleSession[]>(FILES.schedules, [], (list) => [...list, session]);
+    await logActivity('schedules', 'Added session', `Added "${session.title}" at ${session.startTime}.`, req.user!.name, session.eventId);
+    res.status(201).json({ session });
+  });
+
+  app.put('/api/schedules/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { id } = req.params;
+    const body = req.body ?? {};
+    let updated: ScheduleSession | null = null;
+    await mutateJson<ScheduleSession[]>(FILES.schedules, [], (list) =>
+      list.map((s) => {
+        if (s.id !== id) return s;
+        updated = {
+          ...s,
+          title: body.title !== undefined ? String(body.title).trim() || s.title : s.title,
+          date: body.date ? String(body.date).slice(0, 10) : s.date,
+          startTime: body.startTime ?? s.startTime,
+          endTime: body.endTime ?? s.endTime,
+          speaker: body.speaker !== undefined ? String(body.speaker).trim() : s.speaker,
+          location: body.location !== undefined ? String(body.location).trim() : s.location,
+          description: body.description !== undefined ? String(body.description).trim() : s.description,
+          order: body.order !== undefined ? Number(body.order) : s.order,
+        };
+        return updated;
+      })
+    );
+    if (!updated) {
+      res.status(404).json({ error: 'Agenda session not found.' });
+      return;
+    }
+    res.json({ session: updated });
+  });
+
+  app.post('/api/schedules/reorder', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const orderedIds: string[] = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds : [];
+    const orderMap = new Map(orderedIds.map((id, idx) => [id, idx + 1]));
+    await mutateJson<ScheduleSession[]>(FILES.schedules, [], (list) =>
+      list.map((s) => (orderMap.has(s.id) ? { ...s, order: orderMap.get(s.id)! } : s))
+    );
+    res.json({ ok: true });
+  });
+
+  app.delete('/api/schedules/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    await mutateJson<ScheduleSession[]>(FILES.schedules, [], (list) => list.filter((s) => s.id !== req.params.id));
+    res.json({ ok: true });
