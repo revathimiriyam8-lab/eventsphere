@@ -94,3 +94,99 @@ Pick one and say why.
 - ❌ "Save time and streamline"
 - ✅ "Cut your weekly reporting from 4 hours to 15 minutes"
 
+**Reduce risk.** Pick at least one: free trial, free plan, no credit card, cancel anytime, money back guarantee.
+
+**Treat objections as a section, not a footnote.** Move the FAQ earlier for high friction offers. Put proof directly beside the claim it supports.
+
+## A5. Copywriting
+
+**Headline formulas**
+- "{Outcome} without {pain}"
+- "The {category} for {audience}"
+- "Ship {result} in {time}"
+
+**Subheadline.** One or two sentences. Clarify what it is and who it is for.
+
+**CTA.** Verb plus what they get. Never "Learn more" or "Submit". Use "Start free trial", "Book a demo", "Get the checklist".
+
+**Benefit bullets.** Bold benefit, then the proof or detail. Example: **Faster iteration** — generate three layout variants in one click.
+
+Note: the copy rules in B1 still apply. No hyphens inside sentences, no orphaned words.
+
+## A6. Build order
+
+Work section by section, in this order:
+
+1. Hero
+2. Benefits
+3. How it works
+4. Proof
+5. FAQ
+6. Final CTA
+
+Never rebuild the whole page on each iteration. Section by section keeps control and keeps diffs reviewable.
+
+## A7. SEO and AEO
+
+**Do not index** ad only campaign pages or highly time bound offers. Use `noindex` or keep them behind a non indexed path.
+
+**Do index** evergreen offers and pages where search intent matches the promise. Add a clear title and meta description, internal links from the homepage and feature pages, and the FAQ in plain question and answer form for AEO. Add FAQ schema if appropriate.
+
+## A8. Pitfalls
+
+- Too many CTAs above the fold
+- Vague value prop: "streamline", "optimize"
+- A large feature list with no outcomes
+- Proof buried at the bottom
+- Mobile layout that breaks readability
+- No clear next step
+
+---
+
+# PART B — Visual system
+
+Every visual value must resolve through these rules instead of being invented ad hoc.
+
+## B1. Typography
+
+### Fonts
+
+**Use:** Geist, Manrope, Geist Mono, Poppins.
+
+**Never use:** Inter, Roboto, Arial, Open Sans, Helvetica.
+
+**Never use italic fonts** anywhere in the interface.
+
+**One typeface per site.** Do not pair two fonts unless the prompt explicitly asks for it. Geist Mono is allowed alongside a primary font only for code, data, or numeric UI where a monospace is functionally required.
+
+**Never use ultra bold weights** (900 / black). Cap at semibold or bold.
+
+### Copy rules
+
+**No hyphens in text.** Do not use `-` inside body copy, headings, or labels. Rewrite the phrase instead.
+
+**No orphaned words.** A single word must never sit alone on the last line. Apply `text-wrap: balance` for headings and `text-wrap: pretty` for body copy.
+
+### Type scale
+
+Always resolve font sizes to Tailwind's default type scale. Never leave arbitrary values in place, including `text-[19px]`, `font-size: 22px`, or `1.4rem`.
+
+If an existing size does not land exactly on a step, snap it to the **closest step below**, taking both the size and its paired line height.
+
+| Class | Size | Line height |
+|---|---|---|
+| `text-xs` | 12px (0.75rem) | 16px |
+| `text-sm` | 14px (0.875rem) | 20px |
+| `text-base` | 16px (1rem) | 24px |
+| `text-lg` | 18px (1.125rem) | 28px |
+| `text-xl` | 20px (1.25rem) | 28px |
+| `text-2xl` | 24px (1.5rem) | 32px |
+| `text-3xl` | 30px (1.875rem) | 36px |
+| `text-4xl` | 36px (2.25rem) | 40px |
+| `text-5xl` | 48px (3rem) | 1 |
+| `text-6xl` | 60px (3.75rem) | 1 |
+| `text-7xl` | 72px (4.5rem) | 1 |
+| `text-8xl` | 96px (6rem) | 1 |
+| `text-9xl` | 128px (8rem) | 1 |
+
+Do not combine scale snapping with independently set custom line heights elsewhere in an audit. Tracking and line height may only be adjusted **within** the value the matched step already provides, so the two rules never fight each other.
