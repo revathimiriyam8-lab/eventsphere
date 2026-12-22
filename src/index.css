@@ -321,3 +321,84 @@ body {
   line-height: 1rem;
   font-weight: 600;
 }
+.caption-4 {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+.caption-5 {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 400;
+}
+
+/* Mobile responsive hero scaling keeping Tailwind scale steps */
+@media (max-width: 768px) {
+  .heading-1 {
+    font-size: 2.25rem; /* text-4xl */
+    line-height: 2.5rem;
+  }
+  .heading-2 {
+    font-size: 1.875rem; /* text-3xl */
+    line-height: 2.25rem;
+  }
+  .heading-3 {
+    font-size: 1.5rem; /* text-2xl */
+    line-height: 2rem;
+  }
+}
+
+/* Hero Heading Text Gradient (sole permitted gradient — light theme B5) */
+.hero-heading-gradient {
+  background: linear-gradient(90deg, #000000 0%, #666666 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Reusable button classes honoring B2 (8px vertical, 12px horizontal) and B7 */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  min-height: 40px;
+  border-radius: 8px;
+  background-color: var(--action-primary);
+  color: var(--text-inverted);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border: 1px solid var(--action-primary);
+  transition: background-color 300ms var(--ease-editorial), transform 200ms var(--ease-editorial), opacity 300ms var(--ease-editorial);
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--action-primary-hover);
+  border-color: var(--action-primary-hover);
+}
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+  background-color: var(--action-primary-active);
+}
+.btn-primary:disabled {
+  background-color: var(--action-primary-disabled);
+  border-color: var(--action-primary-disabled);
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  min-height: 40px;
+  border-radius: 8px;
+  background-color: var(--action-secondary);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
