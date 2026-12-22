@@ -1016,3 +1016,172 @@ async function startServer() {
     await mutateJson<SeatingData>(FILES.seating, { areas: [], tables: [] }, (s) => ({
       ...s,
       tables: [...s.tables, table],
+    }));
+    await logActivity('seating', 'Added table', `Created "${table.name}" with ${table.capacity} seats.`, req.user!.name, eventId);
+    res.status(201).json({ table });
+  });
+
+  app.delete('/api/seating/tables/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { id } = req.params;
+    await mutateJson<SeatingData>(FILES.seating, { areas: [], tables: [] }, (s) => ({
+      ...s,
+      tables: s.tables.filter((t) => t.id !== id),
+    }));
+    res.json({ ok: true });
+  });
+
+  app.post('/api/seating/assign', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { tableId, guestId } = req.body ?? {};
+    if (!tableId || !guestId) {
+      res.status(400).json({ error: 'Table and guest are required.' });
+      return;
+    }
+    let errorMsg = '';
+    await mutateJson<SeatingData>(FILES.seating, { areas: [], tables: [] }, (s) => {
+      const target = s.tables.find((t) => t.id === tableId);
+      if (!target) {
+        errorMsg = 'Selected table does not exist.';
+        return s;
+      }
+      const alreadyAt = s.tables.find((t) => t.eventId === target.eventId && t.guestIds.includes(guestId));
+      if (alreadyAt && alreadyAt.id !== tableId) {
+        errorMsg = `Duplicate prevented. Guest is already seated at "${alreadyAt.name}". Use Move instead.`;
+        return s;
+      }
+      if (target.guestIds.includes(guestId)) {
+        return s;
+      }
+      if (target.guestIds.length >= target.capacity) {
+        errorMsg = `Capacity reached. "${target.name}" already holds ${target.capacity} guests.`;
+        return s;
+      }
+      return {
+        ...s,
+        tables: s.tables.map((t) =>
+          t.id === tableId ? { ...t, guestIds: [...t.guestIds, guestId] } : t
+        ),
+      };
+    });
+    if (errorMsg) {
+      res.status(400).json({ error: errorMsg });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.post('/api/seating/move', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { guestId, toTableId } = req.body ?? {};
+    let errorMsg = '';
+    await mutateJson<SeatingData>(FILES.seating, { areas: [], tables: [] }, (s) => {
+      const dest = s.tables.find((t) => t.id === toTableId);
+      if (!dest) {
+        errorMsg = 'Destination table not found.';
+        return s;
+      }
+      if (!dest.guestIds.includes(guestId) && dest.guestIds.length >= dest.capacity) {
+        errorMsg = `Destination "${dest.name}" is already at full capacity (${dest.capacity}).`;
+        return s;
+      }
+      return {
+        ...s,
+        tables: s.tables.map((t) => {
+          const without = t.guestIds.filter((gid) => gid !== guestId);
+          if (t.id === toTableId) {
+            return { ...t, guestIds: [...without, guestId] };
+          }
+          return { ...t, guestIds: without };
+        }),
+      };
+    });
+    if (errorMsg) {
+      res.status(400).json({ error: errorMsg });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.post('/api/seating/remove', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { tableId, guestId } = req.body ?? {};
+    await mutateJson<SeatingData>(FILES.seating, { areas: [], tables: [] }, (s) => ({
+      ...s,
+      tables: s.tables.map((t) =>
+        t.id === tableId ? { ...t, guestIds: t.guestIds.filter((gid) => gid !== guestId) } : t
+      ),
+    }));
+    res.json({ ok: true });
+  });
+
+  // =========================================================================
+  // Module 5 — Vendor Management (+ Automatic Budget/Expense Sync)
+  // =========================================================================
+  app.get('/api/vendors', requireAuth, (_req: AuthedRequest, res: Response) => {
+    const vendors = readJsonSync<Vendor[]>(FILES.vendors, []);
+    const enriched = vendors.map((v) => {
+      const paidAmount = sumMoney(v.payments.map((p) => p.amount));
+      const balance = Math.max(0, subMoney(v.contractAmount, paidAmount));
+      const paymentStatus = paidAmount <= 0 ? 'Unpaid' : balance <= 0 ? 'Paid' : 'Partial';
+      return { ...v, paidAmount, balance, paymentStatus };
+    });
+    res.json({ vendors: enriched });
+  });
+
+  app.post('/api/vendors', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const body = req.body ?? {};
+    const name = String(body.name ?? '').trim();
+    if (!name) {
+      res.status(400).json({ error: 'Vendor name is required.' });
+      return;
+    }
+    if (!isValidNonNegativeMoney(body.contractAmount ?? 0)) {
+      res.status(400).json({ error: 'Contract amount must be a valid non negative value.' });
+      return;
+    }
+    const now = new Date().toISOString();
+    const vendor: Vendor = {
+      id: createId('vnd'),
+      name,
+      category: body.category || 'Other',
+      contactName: String(body.contactName ?? '').trim(),
+      email: String(body.email ?? '').trim(),
+      phone: String(body.phone ?? '').trim(),
+      services: String(body.services ?? '').trim(),
+      contractAmount: Number(body.contractAmount) || 0,
+      rating: Math.max(1, Math.min(5, Number(body.rating) || 4.5)),
+      notes: String(body.notes ?? '').trim(),
+      eventIds: Array.isArray(body.eventIds) ? body.eventIds : [],
+      payments: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    await mutateJson<Vendor[]>(FILES.vendors, [], (list) => [vendor, ...list]);
+    await logActivity('vendors', 'Added vendor', `Added ${vendor.name} (${vendor.category}).`, req.user!.name);
+    res.status(201).json({ vendor });
+  });
+
+  app.put('/api/vendors/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { id } = req.params;
+    const body = req.body ?? {};
+    if (body.contractAmount !== undefined && !isValidNonNegativeMoney(body.contractAmount)) {
+      res.status(400).json({ error: 'Contract amount must be non negative.' });
+      return;
+    }
+    let updated: Vendor | null = null;
+    await mutateJson<Vendor[]>(FILES.vendors, [], (list) =>
+      list.map((v) => {
+        if (v.id !== id) return v;
+        updated = {
+          ...v,
+          name: body.name !== undefined ? String(body.name).trim() || v.name : v.name,
+          category: body.category ?? v.category,
+          contactName: body.contactName !== undefined ? String(body.contactName).trim() : v.contactName,
+          email: body.email !== undefined ? String(body.email).trim() : v.email,
+          phone: body.phone !== undefined ? String(body.phone).trim() : v.phone,
+          services: body.services !== undefined ? String(body.services).trim() : v.services,
+          contractAmount: body.contractAmount !== undefined ? Number(body.contractAmount) : v.contractAmount,
+          rating: body.rating !== undefined ? Math.max(1, Math.min(5, Number(body.rating))) : v.rating,
+          notes: body.notes !== undefined ? String(body.notes).trim() : v.notes,
+          eventIds: Array.isArray(body.eventIds) ? body.eventIds : v.eventIds,
+          updatedAt: new Date().toISOString(),
+        };
+        return updated;
+      })
