@@ -338,3 +338,172 @@ async function startServer() {
 
     await mutateJson<User[]>(FILES.users, [], (list) => [...list, newUser]);
 
+    const settings = readJsonSync<AppSettings>(FILES.settings, DEFAULT_SETTINGS);
+    const maxAgeMs = Math.max(1, settings.sessionTimeoutHours || 24) * 60 * 60 * 1000;
+    const token = generateSessionToken();
+    const session: SessionRecord = {
+      token,
+      userId: newUser.id,
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + maxAgeMs).toISOString(),
+    };
+    await mutateJson<SessionRecord[]>(FILES.sessions, [], (list) => [...list, session]);
+    await logActivity('auth', 'Registered account', `Created studio account for ${newUser.name}.`, newUser.name);
+
+    res.cookie(SESSION_COOKIE, token, getCookieOptions(req, maxAgeMs));
+    res.status(201).json({ user: sanitizeUser(newUser), settings });
+  });
+
+  app.post('/api/auth/login', async (req: Request, res: Response) => {
+    const cleanEmail = String(req.body?.email ?? '').trim().toLowerCase();
+    const cleanPassword = String(req.body?.password ?? '');
+    if (!cleanEmail || !cleanPassword) {
+      res.status(400).json({ error: 'Email and password are required.' });
+      return;
+    }
+
+    const users = readJsonSync<User[]>(FILES.users, []);
+    const user = users.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (!user || !verifyPassword(cleanPassword, user.passwordHash, user.salt)) {
+      res.status(401).json({ error: 'Invalid email or password. Please check your credentials and try again.' });
+      return;
+    }
+
+    const settings = readJsonSync<AppSettings>(FILES.settings, DEFAULT_SETTINGS);
+    const maxAgeMs = Math.max(1, settings.sessionTimeoutHours || 24) * 60 * 60 * 1000;
+    const token = generateSessionToken();
+    const session: SessionRecord = {
+      token,
+      userId: user.id,
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + maxAgeMs).toISOString(),
+    };
+    await mutateJson<SessionRecord[]>(FILES.sessions, [], (list) => [
+      ...list.filter((s) => new Date(s.expiresAt).getTime() > Date.now()),
+      session,
+    ]);
+    await logActivity('auth', 'Signed in', `${user.name} signed in to the studio.`, user.name);
+
+    res.cookie(SESSION_COOKIE, token, getCookieOptions(req, maxAgeMs));
+    res.json({ user: sanitizeUser(user), settings });
+  });
+
+  app.post('/api/auth/logout', async (req: Request, res: Response) => {
+    const token = req.cookies?.[SESSION_COOKIE];
+    const user = getAuthenticatedUser(req);
+    if (token) {
+      await mutateJson<SessionRecord[]>(FILES.sessions, [], (list) => list.filter((s) => s.token !== token));
+    }
+    if (user) {
+      await logActivity('auth', 'Signed out', `${user.name} signed out.`, user.name);
+    }
+    res.clearCookie(SESSION_COOKIE, { path: '/' });
+    res.json({ ok: true });
+  });
+
+  app.put('/api/auth/profile', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { name, role, organization, phone } = req.body ?? {};
+    const cleanName = String(name ?? '').trim();
+    if (!cleanName || cleanName.length < 2) {
+      res.status(400).json({ error: 'Display name must be at least 2 characters.' });
+      return;
+    }
+    let updatedUser: User | undefined;
+    await mutateJson<User[]>(FILES.users, [], (list) =>
+      list.map((u) => {
+        if (u.id === req.user!.id) {
+          updatedUser = {
+            ...u,
+            name: cleanName,
+            role: String(role ?? u.role).trim(),
+            organization: String(organization ?? u.organization).trim(),
+            phone: String(phone ?? u.phone).trim(),
+          };
+          return updatedUser;
+        }
+        return u;
+      })
+    );
+    await logActivity('settings', 'Updated profile', `Updated profile details for ${cleanName}.`, cleanName);
+    res.json({ user: updatedUser ? sanitizeUser(updatedUser) : req.user });
+  });
+
+  app.put('/api/auth/password', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const currentPassword = String(req.body?.currentPassword ?? '');
+    const newPassword = String(req.body?.newPassword ?? '');
+    if (newPassword.length < 8) {
+      res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+      return;
+    }
+    const users = readJsonSync<User[]>(FILES.users, []);
+    const target = users.find((u) => u.id === req.user!.id);
+    if (!target || !verifyPassword(currentPassword, target.passwordHash, target.salt)) {
+      res.status(400).json({ error: 'Current password is incorrect.' });
+      return;
+    }
+    const { passwordHash, salt } = hashPassword(newPassword);
+    await mutateJson<User[]>(FILES.users, [], (list) =>
+      list.map((u) => (u.id === target.id ? { ...u, passwordHash, salt } : u))
+    );
+    await logActivity('auth', 'Changed password', `Updated account password for ${target.email}.`, target.name);
+    res.json({ ok: true });
+  });
+
+  // =========================================================================
+  // Local File Uploads
+  // =========================================================================
+  app.post('/api/uploads', requireAuth, upload.single('image'), (req: AuthedRequest, res: Response) => {
+    if (!req.file) {
+      res.status(400).json({ error: 'Upload failed. Choose a JPG, PNG, or WebP image under 5 MB.' });
+      return;
+    }
+    res.status(201).json({ url: `/uploads/${req.file.filename}` });
+  });
+
+  // =========================================================================
+  // Module 1 — Dashboard Summary
+  // =========================================================================
+  app.get('/api/dashboard', requireAuth, (req: AuthedRequest, res: Response) => {
+    const categoryFilter = String(req.query.category ?? '').trim();
+    const statusFilter = String(req.query.status ?? '').trim();
+    const fromDate = String(req.query.from ?? '').trim();
+    const toDate = String(req.query.to ?? '').trim();
+
+    const allEvents = readJsonSync<EventRecord[]>(FILES.events, []);
+    const allGuests = readJsonSync<Guest[]>(FILES.guests, []);
+    const allVendors = readJsonSync<Vendor[]>(FILES.vendors, []);
+    const allExpenses = readJsonSync<Expense[]>(FILES.expenses, []);
+    const allTasks = readJsonSync<Task[]>(FILES.tasks, []);
+    const allSchedules = readJsonSync<ScheduleSession[]>(FILES.schedules, []);
+    const activities = readJsonSync<ActivityLog[]>(FILES.activities, []);
+    const settings = readJsonSync<AppSettings>(FILES.settings, DEFAULT_SETTINGS);
+
+    const events = allEvents.filter((e) => {
+      if (categoryFilter && categoryFilter !== 'All' && e.category !== categoryFilter) return false;
+      if (statusFilter && statusFilter !== 'All' && e.status !== statusFilter) return false;
+      if (fromDate && e.date < fromDate) return false;
+      if (toDate && e.date > toDate) return false;
+      return true;
+    });
+    const eventIds = new Set(events.map((e) => e.id));
+    const guests = allGuests.filter((g) => eventIds.has(g.eventId));
+    const expenses = allExpenses.filter((x) => eventIds.has(x.eventId));
+    const tasks = allTasks.filter((t) => eventIds.has(t.eventId));
+    const schedules = allSchedules.filter((s) => eventIds.has(s.eventId));
+
+    const today = new Date().toISOString().slice(0, 10);
+    const upcomingEvents = events.filter(
+      (e) => e.date >= today && e.status !== 'Completed' && e.status !== 'Archived' && e.status !== 'Cancelled'
+    );
+    const completedEvents = events.filter((e) => e.status === 'Completed');
+
+    const rsvpSummary = {
+      Accepted: guests.filter((g) => g.rsvpStatus === 'Accepted').length,
+      Pending: guests.filter((g) => g.rsvpStatus === 'Pending').length,
+      Maybe: guests.filter((g) => g.rsvpStatus === 'Maybe').length,
+      Declined: guests.filter((g) => g.rsvpStatus === 'Declined').length,
+    };
+
+    const estimatedBudget = sumMoney(events.map((e) => e.estimatedBudget));
+    const totalExpenses = sumMoney(expenses.map((x) => x.amount));
+    const totalPaid = sumMoney(expenses.map((x) => x.paidAmount));
