@@ -168,3 +168,173 @@ function detectSessionOverlaps(sessions: ScheduleSession[]): Record<string, stri
 
 function computeNotifications(
   events: EventRecord[],
+  tasks: Task[],
+  expenses: Expense[],
+  schedules: ScheduleSession[],
+  settings: AppSettings
+): NotificationItem[] {
+  const today = new Date().toISOString().slice(0, 10);
+  const dismissed = new Set(settings.dismissedNotificationIds ?? []);
+  const items: NotificationItem[] = [];
+
+  for (const task of tasks) {
+    if (task.status !== 'Completed' && task.dueDate && task.dueDate < today) {
+      items.push({
+        id: `ntf_overdue_${task.id}`,
+        title: `Overdue task: ${task.title}`,
+        detail: `Due ${task.dueDate} and assigned to ${task.assignee || 'Unassigned'}.`,
+        category: 'Task',
+        severity: 'danger',
+        date: task.dueDate,
+        targetPath: '/tasks',
+        dismissed: dismissed.has(`ntf_overdue_${task.id}`),
+      });
+    }
+  }
+
+  for (const exp of expenses) {
+    const due = subMoney(exp.amount, exp.paidAmount);
+    if (due > 0 && exp.status !== 'Paid') {
+      const isLate = Boolean(exp.dueDate && exp.dueDate < today);
+      items.push({
+        id: `ntf_exp_${exp.id}`,
+        title: isLate ? `Past due balance: ${exp.title}` : `Outstanding balance: ${exp.title}`,
+        detail: `${due.toFixed(2)} ${settings.currency} remaining${exp.dueDate ? `, due ${exp.dueDate}` : ''}.`,
+        category: 'Payment',
+        severity: isLate ? 'danger' : 'warning',
+        date: exp.dueDate || exp.date,
+        targetPath: '/budgets',
+        dismissed: dismissed.has(`ntf_exp_${exp.id}`),
+      });
+    }
+  }
+
+  const overlaps = detectSessionOverlaps(schedules);
+  for (const [sessionId, conflicts] of Object.entries(overlaps)) {
+    const s = schedules.find((x) => x.id === sessionId);
+    if (!s) continue;
+    items.push({
+      id: `ntf_ovl_${sessionId}`,
+      title: `Schedule overlap: ${s.title}`,
+      detail: `Overlaps with ${conflicts.join(', ')} on ${s.date}.`,
+      category: 'Schedule',
+      severity: 'warning',
+      date: s.date,
+      targetPath: '/schedules',
+      dismissed: dismissed.has(`ntf_ovl_${sessionId}`),
+    });
+  }
+
+  for (const evt of events) {
+    if (evt.status !== 'Completed' && evt.status !== 'Archived' && evt.status !== 'Cancelled' && evt.date >= today) {
+      const diffDays = Math.ceil((new Date(evt.date).getTime() - new Date(today).getTime()) / (1000 * 60 * 60 * 24));
+      if (diffDays <= 45) {
+        items.push({
+          id: `ntf_evt_${evt.id}`,
+          title: `Upcoming event in ${diffDays} days`,
+          detail: `${evt.name} at ${evt.venue} on ${evt.date}.`,
+          category: 'Event',
+          severity: 'info',
+          date: evt.date,
+          targetPath: '/events',
+          dismissed: dismissed.has(`ntf_evt_${evt.id}`),
+        });
+      }
+    }
+  }
+
+  return items.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function getCookieOptions(req: Request, maxAgeMs: number) {
+  const isSecure = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  return {
+    httpOnly: true,
+    sameSite: isSecure ? ('none' as const) : ('lax' as const),
+    secure: isSecure,
+    maxAge: maxAgeMs,
+    path: '/',
+  };
+}
+
+async function startServer() {
+  ensureInitialSeed();
+
+  const app = express();
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '4mb' }));
+  app.use(cookieParser());
+  app.use('/uploads', express.static(UPLOADS_DIR));
+
+  // Local image upload configuration
+  const storage = multer.diskStorage({
+    destination: (_req, _file, cb) => {
+      ensureDirectories();
+      cb(null, UPLOADS_DIR);
+    },
+    filename: (_req, file, cb) => {
+      const ext = path.extname(file.originalname).toLowerCase();
+      const allowed = ['.jpg', '.jpeg', '.png', '.webp'];
+      const safeExt = allowed.includes(ext) ? ext : '.jpg';
+      cb(null, `cover_${Date.now()}_${Math.random().toString(36).slice(2, 8)}${safeExt}`);
+    },
+  });
+
+  const upload = multer({
+    storage,
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+      const ok = ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype);
+      cb(null, ok);
+    },
+  });
+
+  // =========================================================================
+  // Auth Routes
+  // =========================================================================
+  app.get('/api/auth/me', (req: Request, res: Response) => {
+    const user = getAuthenticatedUser(req);
+    const settings = readJsonSync<AppSettings>(FILES.settings, DEFAULT_SETTINGS);
+    res.json({ user, settings });
+  });
+
+  app.post('/api/auth/register', async (req: Request, res: Response) => {
+    const { name, email, password, organization, role } = req.body ?? {};
+    const cleanName = String(name ?? '').trim();
+    const cleanEmail = String(email ?? '').trim().toLowerCase();
+    const cleanPassword = String(password ?? '');
+
+    if (!cleanName || cleanName.length < 2) {
+      res.status(400).json({ error: 'Please enter your full name.' });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      res.status(400).json({ error: 'Please provide a valid email address.' });
+      return;
+    }
+    if (cleanPassword.length < 8) {
+      res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+      return;
+    }
+
+    const users = readJsonSync<User[]>(FILES.users, []);
+    if (users.some((u) => u.email.toLowerCase() === cleanEmail)) {
+      res.status(409).json({ error: 'An account with this email already exists.' });
+      return;
+    }
+
+    const { passwordHash, salt } = hashPassword(cleanPassword);
+    const newUser: User = {
+      id: createId('usr'),
+      name: cleanName,
+      email: cleanEmail,
+      role: String(role ?? 'Event Producer').trim() || 'Event Producer',
+      organization: String(organization ?? 'EventSphere Atelier').trim() || 'EventSphere Atelier',
+      phone: '',
+      passwordHash,
+      salt,
+      createdAt: new Date().toISOString(),
+    };
+
+    await mutateJson<User[]>(FILES.users, [], (list) => [...list, newUser]);
+
