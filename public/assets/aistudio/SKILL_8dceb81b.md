@@ -302,3 +302,104 @@ Modes `Light` and `Dark`. Every value is an alias to a Core Color. The Dark colu
 | Surface/Primary | Grayscale/870 |
 | Surface/Primary-Hover | Grayscale/800 |
 | Surface/Primary-Selected | Grayscale/700 |
+| Surface/Primary-subtle | Grayscale/850 |
+| Surface/Secondary | Grayscale/800 |
+| Surface/Secondary-Hover | Grayscale/700 |
+| Surface/Secondary-Selected | Grayscale/700 |
+| Surface/Secondary-Subtle | Grayscale/750 |
+| Surface/Tertiary | Grayscale/600 |
+| Surface/Tertiary-Hover | Grayscale/450 |
+| Surface/Accent | Accent/500 |
+| Surface/Accent-subtle | Accent/200 |
+| Surface/Info | Primary/400 |
+| Surface/Info-subtle | Primary/150 |
+| Surface/Error | Red/500 |
+| Surface/Error-subtle | Red/100 |
+| Surface/Error - Darker | Red/700 |
+| Surface/Inverted | Grayscale/00 |
+| Surface/Inverted-Hover | Grayscale/250 |
+| Surface/Inverted-Disabled | Grayscale/450 |
+| Surface/Warning | Yellow/500 |
+| Surface/Warning-subtle | Yellow/100 |
+| Surface/Warning - Hover | Yellow/700 |
+| Surface/Success | Green/500 |
+| Surface/Success-Subtle | Green/100 |
+
+**Action** (button and control fills)
+
+| Token | Dark alias |
+|---|---|
+| Action/Primary | Primary/500 |
+| Action/Primary-Hover | Primary/700 |
+| Action/Primary-Click | Primary/600 |
+| Action/Primary-Disabled | Primary/700 |
+| Action/Secondary | Grayscale/600 |
+| Action/Secondary-Hover | Grayscale/750 |
+| Action/Secondary-Click | Grayscale/700 |
+| Action/Error | Red/700 |
+| Action/Error-Hover | Red/800 |
+| Action/Error-Disabled | Red/800 |
+| Action/Error-Subtle | Red/150 |
+| Action/Warning | Yellow/500 |
+| Action/Warning - Hover | Yellow/700 |
+| Action/Warning - Disabled | Yellow/800 |
+| Action/Warning - Subtle | Yellow/100 |
+
+**Text**
+
+| Token | Dark alias |
+|---|---|
+| Text/Primary | Grayscale/50 |
+| Text/Primary-Disabled | Grayscale/750 |
+| Text/Primary-Subtle | Grayscale/500 |
+| Text/Secondary | Grayscale/200 |
+| Text/Secondary-Disabled | Grayscale/500 |
+| Text/Tertiary | Grayscale/400 |
+| Text/Inverted | Grayscale/850 |
+| Text/Error | Red/500 |
+| Text/Error-Disabled | Red/800 |
+| Text/Error-Inverted | Red/800 |
+| Text/Error-Inverted-Disabled | Red/200 |
+| Text/Success | Green/600 |
+| Text/Success-Inverted | Green/700 |
+| Text/Success-Inverted-Disabled | Green/300 |
+| Text/Info | Primary/350 |
+| Text/Info-Inverted | Primary/700 |
+| Text/Info-Inverted-Disabled | Primary/200 |
+| Text/Warning | Yellow/500 |
+| Text/Warning - Disabled | Yellow/800 |
+| Text/Warning-Inverted | Yellow/800 |
+| Text/Warning-Inverted-Disabled | Yellow/300 |
+
+**Icon**
+
+| Token | Dark alias |
+|---|---|
+| Icon/Default | Grayscale/50 |
+| Icon/Secondary | Grayscale/200 |
+| Icon/Subtle | Grayscale/500 |
+| Icon/Inverted | Grayscale/850 |
+| Icon/Disabled | Grayscale/750 |
+| Icon/Error | Red/500 |
+| Icon/Error-Disabled | Red/800 |
+| Icon/Error-Inverted-Disabled | Red/200 |
+| Icon/Info | Primary/350 |
+| Icon/Info-Disabled | Primary/200 |
+| Icon/Warning | Yellow/500 |
+| Icon/Warning-Inverted | Yellow/700 |
+| Icon/Warning - Disabled | Yellow/800 |
+| Icon/Warning-Inverted-Disabled | Yellow/300 |
+| Icon/Success | Green/400 |
+| Icon/Success-Inverted-Disabled | Green/300 |
+
+**Overlay**
+
+| Token | Value |
+|---|---|
+| Overlay/xs | Grayscale-Alpha/700-16 |
+| Overlay/sm | Grayscale-Alpha/700-24 |
+| Overlay/md | Grayscale-Alpha/700-40 |
+| Overlay/lg | Grayscale-Alpha/700-64 |
+| Overlay/xlg | Grayscale-Alpha/700-80 |
+
+An alias can't add opacity; it takes the target as it is. So the transparency lives in Core Colors (`Grayscale-Alpha`) and Overlay aliases it. Never put opacity on an overlay layer by hand.
