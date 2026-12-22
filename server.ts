@@ -507,3 +507,173 @@ async function startServer() {
     const estimatedBudget = sumMoney(events.map((e) => e.estimatedBudget));
     const totalExpenses = sumMoney(expenses.map((x) => x.amount));
     const totalPaid = sumMoney(expenses.map((x) => x.paidAmount));
+    const outstandingPayments = Math.max(0, subMoney(totalExpenses, totalPaid));
+
+    const upcomingDeadlines = tasks
+      .filter((t) => t.status !== 'Completed')
+      .sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'))
+      .slice(0, 6)
+      .map((t) => ({
+        ...t,
+        eventName: allEvents.find((e) => e.id === t.eventId)?.name ?? 'General',
+        isOverdue: Boolean(t.dueDate && t.dueDate < today),
+      }));
+
+    const categoryBreakdown = Array.from(
+      events.reduce((map, e) => {
+        map.set(e.category, (map.get(e.category) ?? 0) + 1);
+        return map;
+      }, new Map<string, number>())
+    ).map(([category, count]) => ({ category, count }));
+
+    const budgetByEvent = events.slice(0, 6).map((e) => {
+      const actual = sumMoney(expenses.filter((x) => x.eventId === e.id).map((x) => x.amount));
+      return {
+        name: e.name.length > 22 ? `${e.name.slice(0, 20)}...` : e.name,
+        estimated: e.estimatedBudget,
+        actual,
+      };
+    });
+
+    const notifications = computeNotifications(allEvents, allTasks, allExpenses, allSchedules, settings);
+
+    res.json({
+      kpis: {
+        totalEvents: events.length,
+        upcomingEvents: upcomingEvents.length,
+        completedEvents: completedEvents.length,
+        totalGuests: guests.length,
+        checkedInGuests: guests.filter((g) => g.attendanceStatus === 'Checked in').length,
+        estimatedBudget,
+        totalExpenses,
+        totalPaid,
+        outstandingPayments,
+        openTasks: tasks.filter((t) => t.status !== 'Completed').length,
+        overdueTasks: tasks.filter((t) => t.status !== 'Completed' && t.dueDate && t.dueDate < today).length,
+        totalVendors: allVendors.length,
+      },
+      rsvpSummary,
+      categoryBreakdown,
+      budgetByEvent,
+      upcomingEvents: upcomingEvents.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5),
+      upcomingDeadlines,
+      recentActivities: activities.slice(0, 8),
+      calendarEvents: events.map((e) => ({ id: e.id, name: e.name, date: e.date, category: e.category, status: e.status })),
+      upcomingSessions: schedules.slice(0, 5),
+      unreadNotifications: notifications.filter((n) => !n.dismissed).length,
+    });
+  });
+
+  // =========================================================================
+  // Module 2 — Event Planner CRUD
+  // =========================================================================
+  app.get('/api/events', requireAuth, (_req: AuthedRequest, res: Response) => {
+    const events = readJsonSync<EventRecord[]>(FILES.events, []);
+    const guests = readJsonSync<Guest[]>(FILES.guests, []);
+    const expenses = readJsonSync<Expense[]>(FILES.expenses, []);
+    const tasks = readJsonSync<Task[]>(FILES.tasks, []);
+
+    const enriched = events.map((e) => ({
+      ...e,
+      guestCount: guests.filter((g) => g.eventId === e.id).length,
+      acceptedCount: guests.filter((g) => g.eventId === e.id && g.rsvpStatus === 'Accepted').length,
+      actualSpend: sumMoney(expenses.filter((x) => x.eventId === e.id).map((x) => x.amount)),
+      openTaskCount: tasks.filter((t) => t.eventId === e.id && t.status !== 'Completed').length,
+    }));
+    res.json({ events: enriched.sort((a, b) => a.date.localeCompare(b.date)) });
+  });
+
+  app.post('/api/events', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const body = req.body ?? {};
+    const name = String(body.name ?? '').trim();
+    if (!name) {
+      res.status(400).json({ error: 'Event name is required.' });
+      return;
+    }
+    if (!body.date) {
+      res.status(400).json({ error: 'Event date is required.' });
+      return;
+    }
+    if (!isValidNonNegativeMoney(body.estimatedBudget ?? 0)) {
+      res.status(400).json({ error: 'Estimated budget must be a valid non negative number.' });
+      return;
+    }
+    const maxCapacity = Math.max(1, Number(body.maxCapacity) || 100);
+    const expectedGuests = Math.max(0, Number(body.expectedGuests) || 0);
+    if (expectedGuests > maxCapacity) {
+      res.status(400).json({ error: 'Expected guests cannot exceed maximum venue capacity.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const record: EventRecord = {
+      id: createId('evt'),
+      name,
+      category: body.category || 'Corporate',
+      description: String(body.description ?? '').trim(),
+      date: String(body.date).slice(0, 10),
+      startTime: String(body.startTime ?? '18:00'),
+      endTime: String(body.endTime ?? '22:00'),
+      venue: String(body.venue ?? '').trim() || 'To be confirmed',
+      address: String(body.address ?? '').trim(),
+      organizer: String(body.organizer ?? req.user!.name).trim() || req.user!.name,
+      expectedGuests,
+      maxCapacity,
+      estimatedBudget: Number(body.estimatedBudget) || 0,
+      status: body.status || 'Planning',
+      coverImage: String(body.coverImage ?? '/src/assets/images/hero_gala_ballroom_1797917346976.jpg'),
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await mutateJson<EventRecord[]>(FILES.events, [], (list) => [...list, record]);
+    await logActivity('events', 'Created event', `Created "${record.name}" scheduled for ${record.date}.`, req.user!.name, record.id);
+    res.status(201).json({ event: record });
+  });
+
+  app.put('/api/events/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { id } = req.params;
+    const body = req.body ?? {};
+    if (body.estimatedBudget !== undefined && !isValidNonNegativeMoney(body.estimatedBudget)) {
+      res.status(400).json({ error: 'Estimated budget must be a valid non negative amount.' });
+      return;
+    }
+    let updated: EventRecord | null = null;
+    await mutateJson<EventRecord[]>(FILES.events, [], (list) =>
+      list.map((e) => {
+        if (e.id !== id) return e;
+        const maxCapacity = body.maxCapacity !== undefined ? Math.max(1, Number(body.maxCapacity)) : e.maxCapacity;
+        const expectedGuests = body.expectedGuests !== undefined ? Math.max(0, Number(body.expectedGuests)) : e.expectedGuests;
+        updated = {
+          ...e,
+          name: body.name !== undefined ? String(body.name).trim() || e.name : e.name,
+          category: body.category ?? e.category,
+          description: body.description !== undefined ? String(body.description).trim() : e.description,
+          date: body.date ? String(body.date).slice(0, 10) : e.date,
+          startTime: body.startTime ?? e.startTime,
+          endTime: body.endTime ?? e.endTime,
+          venue: body.venue !== undefined ? String(body.venue).trim() : e.venue,
+          address: body.address !== undefined ? String(body.address).trim() : e.address,
+          organizer: body.organizer !== undefined ? String(body.organizer).trim() : e.organizer,
+          expectedGuests,
+          maxCapacity,
+          estimatedBudget: body.estimatedBudget !== undefined ? Number(body.estimatedBudget) : e.estimatedBudget,
+          status: body.status ?? e.status,
+          coverImage: body.coverImage !== undefined ? String(body.coverImage) : e.coverImage,
+          updatedAt: new Date().toISOString(),
+        };
+        return updated;
+      })
+    );
+    if (!updated) {
+      res.status(404).json({ error: 'Event not found.' });
+      return;
+    }
+    await logActivity('events', 'Updated event', `Updated details for "${(updated as EventRecord).name}".`, req.user!.name, id);
+    res.json({ event: updated });
+  });
+
+  app.post('/api/events/:id/duplicate', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const events = readJsonSync<EventRecord[]>(FILES.events, []);
+    const source = events.find((e) => e.id === req.params.id);
+    if (!source) {
