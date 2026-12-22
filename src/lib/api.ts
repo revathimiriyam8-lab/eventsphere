@@ -18,3 +18,22 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
     headers,
   });
 
+  const contentType = res.headers.get('content-type') || '';
+  if (!res.ok) {
+    let message = 'Request failed. Please try again.';
+    if (contentType.includes('application/json')) {
+      try {
+        const data = await res.json();
+        if (data?.error) message = String(data.error);
+      } catch {
+        // Keep default message
+      }
+    }
+    throw new ApiError(message, res.status);
+  }
+
+  if (contentType.includes('application/json')) {
+    return (await res.json()) as T;
+  }
+  return undefined as T;
+}
