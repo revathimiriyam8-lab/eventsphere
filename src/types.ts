@@ -138,3 +138,73 @@ export interface Vendor {
   rating: number;
   notes: string;
   eventIds: string[];
+  payments: VendorPayment[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BudgetCategory {
+  id: string;
+  eventId: string;
+  name: string;
+  allocatedAmount: number;
+  notes: string;
+}
+
+export interface Expense {
+  id: string;
+  eventId: string;
+  categoryId: string;
+  vendorId: string | null;
+  title: string;
+  amount: number;
+  paidAmount: number;
+  date: string;
+  dueDate: string;
+  status: 'Paid' | 'Partial' | 'Unpaid';
+  reference: string;
+  notes: string;
+  source: 'manual' | 'vendor';
+  vendorPaymentId?: string;
+  createdAt: string;
+}
+
+export interface ScheduleSession {
+  id: string;
+  eventId: string;
+  title: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  speaker: string;
+  location: string;
+  description: string;
+  order: number;
+  createdAt: string;
+}
+
+export interface TaskChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface Task {
+  id: string;
+  eventId: string;
+  title: string;
+  description: string;
+  assignee: string;
+  priority: TaskPriority;
+  status: TaskStatus;
+  dueDate: string;
+  checklist: TaskChecklistItem[];
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ActivityLog {
+  id: string;
+  module:
+    | 'auth'
