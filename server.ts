@@ -677,3 +677,172 @@ async function startServer() {
     const events = readJsonSync<EventRecord[]>(FILES.events, []);
     const source = events.find((e) => e.id === req.params.id);
     if (!source) {
+      res.status(404).json({ error: 'Event not found.' });
+      return;
+    }
+    const now = new Date().toISOString();
+    const copy: EventRecord = {
+      ...source,
+      id: createId('evt'),
+      name: `${source.name} Copy`,
+      status: 'Draft',
+      createdAt: now,
+      updatedAt: now,
+    };
+    await mutateJson<EventRecord[]>(FILES.events, [], (list) => [...list, copy]);
+    await logActivity('events', 'Duplicated event', `Created a draft copy of "${source.name}".`, req.user!.name, copy.id);
+    res.status(201).json({ event: copy });
+  });
+
+  app.delete('/api/events/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { id } = req.params;
+    const cascade = req.query.cascade !== 'false';
+    const events = readJsonSync<EventRecord[]>(FILES.events, []);
+    const target = events.find((e) => e.id === id);
+    if (!target) {
+      res.status(404).json({ error: 'Event not found.' });
+      return;
+    }
+
+    await mutateJson<EventRecord[]>(FILES.events, [], (list) => list.filter((e) => e.id !== id));
+
+    if (cascade) {
+      // Remove all linked child records so no orphans remain
+      await mutateJson<Guest[]>(FILES.guests, [], (list) => list.filter((g) => g.eventId !== id));
+      await mutateJson<SeatingData>(FILES.seating, { areas: [], tables: [] }, (s) => ({
+        areas: s.areas.filter((a) => a.eventId !== id),
+        tables: s.tables.filter((t) => t.eventId !== id),
+      }));
+      await mutateJson<BudgetCategory[]>(FILES.budgets, [], (list) => list.filter((b) => b.eventId !== id));
+      await mutateJson<Expense[]>(FILES.expenses, [], (list) => list.filter((x) => x.eventId !== id));
+      await mutateJson<ScheduleSession[]>(FILES.schedules, [], (list) => list.filter((s) => s.eventId !== id));
+      await mutateJson<Task[]>(FILES.tasks, [], (list) => list.filter((t) => t.eventId !== id));
+      await mutateJson<Vendor[]>(FILES.vendors, [], (list) =>
+        list.map((v) => ({ ...v, eventIds: v.eventIds.filter((eid) => eid !== id) }))
+      );
+    }
+
+    await logActivity(
+      'events',
+      'Deleted event',
+      `Removed "${target.name}" and ${cascade ? 'all associated records' : 'kept linked references'}.`,
+      req.user!.name
+    );
+    res.json({ ok: true, deletedId: id, cascade });
+  });
+
+  // =========================================================================
+  // Module 3 — Guest Management CRUD + Check In + CSV Import/Export
+  // =========================================================================
+  app.get('/api/guests', requireAuth, (req: AuthedRequest, res: Response) => {
+    const eventId = String(req.query.eventId ?? '').trim();
+    const guests = readJsonSync<Guest[]>(FILES.guests, []);
+    const seating = readJsonSync<SeatingData>(FILES.seating, { areas: [], tables: [] });
+
+    const tableByGuest = new Map<string, { tableId: string; tableName: string }>();
+    for (const table of seating.tables) {
+      for (const gid of table.guestIds) {
+        tableByGuest.set(gid, { tableId: table.id, tableName: table.name });
+      }
+    }
+
+    const filtered = eventId ? guests.filter((g) => g.eventId === eventId) : guests;
+    const enriched = filtered.map((g) => ({
+      ...g,
+      assignedTable: tableByGuest.get(g.id) ?? null,
+    }));
+    res.json({ guests: enriched });
+  });
+
+  app.post('/api/guests', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const body = req.body ?? {};
+    const name = String(body.name ?? '').trim();
+    const eventId = String(body.eventId ?? '').trim();
+    if (!name || !eventId) {
+      res.status(400).json({ error: 'Guest name and associated event are required.' });
+      return;
+    }
+    const now = new Date().toISOString();
+    const guest: Guest = {
+      id: createId('gst'),
+      eventId,
+      name,
+      email: String(body.email ?? '').trim(),
+      phone: String(body.phone ?? '').trim(),
+      company: String(body.company ?? '').trim(),
+      category: body.category || 'General',
+      invitationStatus: body.invitationStatus || 'Not sent',
+      rsvpStatus: body.rsvpStatus || 'Pending',
+      plusOne: Boolean(body.plusOne),
+      plusOneName: String(body.plusOneName ?? '').trim(),
+      dietaryPreferences: String(body.dietaryPreferences ?? 'None').trim() || 'None',
+      specialRequirements: String(body.specialRequirements ?? '').trim(),
+      attendanceStatus: body.attendanceStatus || 'Not checked in',
+      checkInTime: body.attendanceStatus === 'Checked in' ? now : null,
+      notes: String(body.notes ?? '').trim(),
+      createdAt: now,
+      updatedAt: now,
+    };
+    await mutateJson<Guest[]>(FILES.guests, [], (list) => [guest, ...list]);
+    await logActivity('guests', 'Added guest', `Added ${guest.name} to guest directory.`, req.user!.name, guest.eventId);
+    res.status(201).json({ guest });
+  });
+
+  app.put('/api/guests/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { id } = req.params;
+    const body = req.body ?? {};
+    let updated: Guest | null = null;
+    await mutateJson<Guest[]>(FILES.guests, [], (list) =>
+      list.map((g) => {
+        if (g.id !== id) return g;
+        const nextAttendance = body.attendanceStatus ?? g.attendanceStatus;
+        updated = {
+          ...g,
+          eventId: body.eventId ?? g.eventId,
+          name: body.name !== undefined ? String(body.name).trim() || g.name : g.name,
+          email: body.email !== undefined ? String(body.email).trim() : g.email,
+          phone: body.phone !== undefined ? String(body.phone).trim() : g.phone,
+          company: body.company !== undefined ? String(body.company).trim() : g.company,
+          category: body.category ?? g.category,
+          invitationStatus: body.invitationStatus ?? g.invitationStatus,
+          rsvpStatus: body.rsvpStatus ?? g.rsvpStatus,
+          plusOne: body.plusOne !== undefined ? Boolean(body.plusOne) : g.plusOne,
+          plusOneName: body.plusOneName !== undefined ? String(body.plusOneName).trim() : g.plusOneName,
+          dietaryPreferences: body.dietaryPreferences !== undefined ? String(body.dietaryPreferences).trim() : g.dietaryPreferences,
+          specialRequirements: body.specialRequirements !== undefined ? String(body.specialRequirements).trim() : g.specialRequirements,
+          attendanceStatus: nextAttendance,
+          checkInTime: nextAttendance === 'Checked in' ? (g.checkInTime || new Date().toISOString()) : null,
+          notes: body.notes !== undefined ? String(body.notes).trim() : g.notes,
+          updatedAt: new Date().toISOString(),
+        };
+        return updated;
+      })
+    );
+    if (!updated) {
+      res.status(404).json({ error: 'Guest not found.' });
+      return;
+    }
+    await logActivity('guests', 'Updated guest', `Updated record for ${(updated as Guest).name}.`, req.user!.name, (updated as Guest).eventId);
+    res.json({ guest: updated });
+  });
+
+  app.post('/api/guests/:id/checkin', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { id } = req.params;
+    const status = req.body?.attendanceStatus || 'Checked in';
+    let updated: Guest | null = null;
+    await mutateJson<Guest[]>(FILES.guests, [], (list) =>
+      list.map((g) => {
+        if (g.id !== id) return g;
+        updated = {
+          ...g,
+          attendanceStatus: status,
+          checkInTime: status === 'Checked in' ? new Date().toISOString() : null,
+          updatedAt: new Date().toISOString(),
+        };
+        return updated;
+      })
+    );
+    if (!updated) {
+      res.status(404).json({ error: 'Guest not found.' });
+      return;
+    }
