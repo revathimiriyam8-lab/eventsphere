@@ -201,3 +201,104 @@ Collection `spacing`, one mode, `FLOAT`, scope `GAP`.
 | spacing/700 | 64 |
 | spacing/800 | 80 |
 | spacing/900 | 96 |
+
+### Radius
+
+Collection `radius`, one mode, `FLOAT`, scope `CORNER_RADIUS`.
+
+| Token | Value |
+|---|---|
+| radius/0 | 0 |
+| radius/2 | 2 |
+| radius/4 | 4 |
+| radius/6 | 6 |
+| radius/8 | 8 |
+| radius/12 | 12 |
+| radius/16 | 16 |
+| radius/24 | 24 |
+| radius/full | 9999 |
+
+### Text styles
+
+The font is the file's one typeface (any font). Style names go in folders (`Heading / Heading 1`). Letter spacing is 0 unless the user sets it.
+
+| Folder / Style | Scale step | Size / line height | Weight |
+|---|---|---|---|
+| Heading / Heading 1 | `text-6xl` | 60 / 60 | Regular |
+| Heading / Heading 2 | `text-5xl` | 48 / 48 | Regular |
+| Heading / Heading 3 | `text-4xl` | 36 / 40 | Regular |
+| Heading / Heading 4 | `text-3xl` | 30 / 36 | Regular |
+| Heading / Heading 5 | `text-2xl` | 24 / 32 | Regular |
+| Heading / Heading 6 | `text-xl` | 20 / 28 | Regular |
+| Title / Title 1 | `text-xl` | 20 / 28 | Medium |
+| Title / Title 2 | `text-lg` | 18 / 28 | Medium |
+| Title / Title 3 | `text-base` | 16 / 24 | Medium |
+| Title / Title 4 | `text-sm` | 14 / 20 | Medium |
+| Title / Title 5 | `text-xs` | 12 / 16 | Medium |
+| Body / Body 1 | `text-base` | 16 / 24 | Semibold |
+| Body / Body 2 | `text-base` | 16 / 24 | Medium |
+| Body / Body 3 | `text-base` | 16 / 24 | Regular |
+| Body / Body 4 | `text-sm` | 14 / 20 | Semibold |
+| Body / Body 5 | `text-sm` | 14 / 20 | Medium |
+| Body / Body 6 | `text-sm` | 14 / 20 | Regular |
+| Button / Button-lg | `text-lg` | 18 / 28 | Semibold |
+| Button / Button-md | `text-base` | 16 / 24 | Semibold |
+| Button / Button-sm | `text-sm` | 14 / 20 | Semibold |
+| Button / Button-Xsm | `text-xs` | 12 / 16 | Semibold |
+| Caption / Caption 1 | `text-sm` | 14 / 20 | Medium |
+| Caption / Caption 2 | `text-sm` | 14 / 20 | Regular |
+| Caption / Caption 3 | `text-xs` | 12 / 16 | Semibold |
+| Caption / Caption 4 | `text-xs` | 12 / 16 | Medium |
+| Caption / Caption 5 | `text-xs` | 12 / 16 | Regular |
+
+Font style strings differ by family. Check them with `figma.listAvailableFontsAsync()` before loading (for example Geist uses `SemiBold`, Inter-style families use `Semi Bold`).
+
+### Color
+
+#### Layer 1: `Core Colors`
+
+One mode. Raw hex values from the brand.
+
+| Palette | Role | Shades |
+|---|---|---|
+| `Primary` | main brand hue | 00, 50, 100, 150, 200, 300, 350, 400, 450, 500, 600, 700, 800, 850, 900, 950, 1000 |
+| `Secondary` | second brand hue | 00, 50, 100, 150, 200, 300, 400, 500, 600, 700, 800, 850, 900, 950, 1000 |
+| `Accent` | accent hue | 00, 50, 100, 150, 200, 300, 400, 500, 600, 700, 800, 850, 900, 950, 1000 |
+| `Grayscale` | neutrals | 00, 50, 100, 150, 200, 250, 300, 400, 450, 500, 600, 700, 750, 800, 850, 870, 900, 950, 1000 |
+| `Red` | error | 00, 50, 100, 150, 200, 300, 400, 500, 600, 700, 800, 850, 900, 950, 1000 |
+| `Green` | success | 00, 50, 100, 150, 200, 300, 400, 500, 600, 700, 800, 850, 900, 950, 1000 |
+| `Yellow` | warning | 00, 50, 100, 150, 200, 300, 400, 500, 600, 700, 800, 850, 900, 950, 1000 |
+| `Grayscale-Alpha` | see-through neutrals for overlays | 700-16, 700-24, 700-40, 700-64, 700-80 (the Grayscale/700 hex at 16%, 24%, 40%, 64%, 80% opacity, stored in the variable's own opacity field) |
+
+- `00` is near white, `500` is the base hue and `1000` is near black.
+- Keep the Grayscale dark steps on the allowed dark backgrounds: `1000` = #000000, `870` = #181818, `850` = #1F1F1F, `800` = #272727, `750` = #313131.
+
+#### Layer 2: `Color System`
+
+Modes `Light` and `Dark`. Every value is an alias to a Core Color. The Dark column is the user's reference mapping. Build the Light column by mirroring the shade (a dark surface at Grayscale 870 becomes a light surface near Grayscale 00/50), then check contrast.
+
+**Border**
+
+| Token | Dark alias |
+|---|---|
+| Border/Primary | Grayscale/750 |
+| Border/Primary-Disabled | Grayscale/800 |
+| Border/Primary-light | Grayscale/700 |
+| Border/Secondary | Grayscale/750 |
+| Border/Tertiary | Grayscale/600 |
+| Border/Action-Primary | Primary/400 |
+| Border/Action-Disabled | Primary/600 |
+| Border/Action-Secondary | Grayscale/500 |
+| Border/Error | Red/400 |
+| Border/Error-disabled | Red/700 |
+| Border/Success | Green/400 |
+| Border/Warning | Yellow/300 |
+| Border/Warning - Disabled | Yellow/700 |
+
+**Surface**
+
+| Token | Dark alias |
+|---|---|
+| Surface/Primary | Grayscale/870 |
+| Surface/Primary-Hover | Grayscale/800 |
+| Surface/Primary-Selected | Grayscale/700 |
