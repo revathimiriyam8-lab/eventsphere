@@ -58,3 +58,63 @@ export function readJsonSync<T>(filename: string, fallback: T): T {
   if (!fs.existsSync(filePath)) {
     writeAtomicSync(filePath, fallback);
     return structuredClone(fallback);
+  }
+  try {
+    const raw = fs.readFileSync(filePath, 'utf8');
+    if (!raw.trim()) {
+      writeAtomicSync(filePath, fallback);
+      return structuredClone(fallback);
+    }
+    return JSON.parse(raw) as T;
+  } catch {
+    // Preserve corrupted file as a timestamped backup and recover gracefully.
+    try {
+      const backupPath = `${filePath}.corrupted.${Date.now()}.bak`;
+      fs.copyFileSync(filePath, backupPath);
+    } catch {
+      // Ignore backup failure
+    }
+    writeAtomicSync(filePath, fallback);
+    return structuredClone(fallback);
+  }
+}
+
+export async function withFileLock<T>(filename: string, work: () => T | Promise<T>): Promise<T> {
+  const previous = locks.get(filename) ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  locks.set(filename, previous.then(() => current));
+
+  await previous;
+  try {
+    return await work();
+  } finally {
+    release();
+    if (locks.get(filename) === current) {
+      locks.delete(filename);
+    }
+  }
+}
+
+export async function writeJson<T>(filename: string, data: T): Promise<void> {
+  await withFileLock(filename, () => {
+    const filePath = getFilePath(filename);
+    writeAtomicSync(filePath, data);
+  });
+}
+
+export async function mutateJson<T>(
+  filename: string,
+  fallback: T,
+  mutator: (current: T) => T | Promise<T>
+): Promise<T> {
+  return withFileLock(filename, async () => {
+    const current = readJsonSync<T>(filename, fallback);
+    const updated = await mutator(current);
+    const filePath = getFilePath(filename);
+    writeAtomicSync(filePath, updated);
+    return updated;
+  });
+}
