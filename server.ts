@@ -846,3 +846,173 @@ async function startServer() {
       res.status(404).json({ error: 'Guest not found.' });
       return;
     }
+    await logActivity('guests', 'Updated check in', `Marked ${(updated as Guest).name} as ${status}.`, req.user!.name, (updated as Guest).eventId);
+    res.json({ guest: updated });
+  });
+
+  app.delete('/api/guests/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { id } = req.params;
+    const guests = readJsonSync<Guest[]>(FILES.guests, []);
+    const target = guests.find((g) => g.id === id);
+    if (!target) {
+      res.status(404).json({ error: 'Guest not found.' });
+      return;
+    }
+    await mutateJson<Guest[]>(FILES.guests, [], (list) => list.filter((g) => g.id !== id));
+    // Clean up seating chart assignments automatically
+    await mutateJson<SeatingData>(FILES.seating, { areas: [], tables: [] }, (s) => ({
+      ...s,
+      tables: s.tables.map((t) => ({ ...t, guestIds: t.guestIds.filter((gid) => gid !== id) })),
+    }));
+    await logActivity('guests', 'Removed guest', `Removed ${target.name} and cleared seating assignment.`, req.user!.name, target.eventId);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/guests/import', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { eventId, csvText } = req.body ?? {};
+    if (!eventId || !csvText || typeof csvText !== 'string') {
+      res.status(400).json({ error: 'Choose an event and provide CSV rows to import.' });
+      return;
+    }
+    const lines = csvText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length < 2) {
+      res.status(400).json({ error: 'CSV must include a header row and at least one guest row.' });
+      return;
+    }
+    const headers = lines[0].split(',').map((h) => h.trim().toLowerCase().replace(/^"|"$/g, ''));
+    const idx = (key: string) => headers.findIndex((h) => h.includes(key));
+    const nameIdx = idx('name');
+    if (nameIdx < 0) {
+      res.status(400).json({ error: 'CSV header must include a "name" column.' });
+      return;
+    }
+    const now = new Date().toISOString();
+    const created: Guest[] = [];
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
+      const name = cols[nameIdx];
+      if (!name) continue;
+      created.push({
+        id: createId('gst'),
+        eventId,
+        name,
+        email: cols[idx('email')] ?? '',
+        phone: cols[idx('phone')] ?? '',
+        company: cols[idx('company')] ?? '',
+        category: (cols[idx('category')] as Guest['category']) || 'General',
+        invitationStatus: 'Not sent',
+        rsvpStatus: (cols[idx('rsvp')] as Guest['rsvpStatus']) || 'Pending',
+        plusOne: String(cols[idx('plus')] ?? '').toLowerCase() === 'yes' || String(cols[idx('plus')] ?? '').toLowerCase() === 'true',
+        plusOneName: '',
+        dietaryPreferences: cols[idx('dietary')] || 'None',
+        specialRequirements: cols[idx('requirement')] || '',
+        attendanceStatus: 'Not checked in',
+        checkInTime: null,
+        notes: 'Imported from CSV',
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    await mutateJson<Guest[]>(FILES.guests, [], (list) => [...created, ...list]);
+    await logActivity('guests', 'Imported guests', `Imported ${created.length} guests from CSV.`, req.user!.name, eventId);
+    res.status(201).json({ count: created.length, guests: created });
+  });
+
+  app.get('/api/guests/export/csv', requireAuth, (req: AuthedRequest, res: Response) => {
+    const eventId = String(req.query.eventId ?? '').trim();
+    const guests = readJsonSync<Guest[]>(FILES.guests, []);
+    const events = readJsonSync<EventRecord[]>(FILES.events, []);
+    const filtered = eventId ? guests.filter((g) => g.eventId === eventId) : guests;
+    const header = ['Name', 'Event', 'Email', 'Phone', 'Company', 'Category', 'Invitation', 'RSVP', 'Plus One', 'Dietary', 'Attendance'];
+    const rows = filtered.map((g) => [
+      g.name,
+      events.find((e) => e.id === g.eventId)?.name ?? g.eventId,
+      g.email,
+      g.phone,
+      g.company,
+      g.category,
+      g.invitationStatus,
+      g.rsvpStatus,
+      g.plusOne ? (g.plusOneName || 'Yes') : 'No',
+      g.dietaryPreferences,
+      g.attendanceStatus,
+    ]);
+    const csv = [header, ...rows].map((r) => r.map(escapeCsvCell).join(',')).join('\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="eventsphere-guests.csv"');
+    res.send(csv);
+  });
+
+  // =========================================================================
+  // Module 4 — Visual Seating Planner
+  // =========================================================================
+  app.get('/api/seating', requireAuth, (req: AuthedRequest, res: Response) => {
+    const eventId = String(req.query.eventId ?? '').trim();
+    const seating = readJsonSync<SeatingData>(FILES.seating, { areas: [], tables: [] });
+    const guests = readJsonSync<Guest[]>(FILES.guests, []);
+    const areas = eventId ? seating.areas.filter((a) => a.eventId === eventId) : seating.areas;
+    const tables = eventId ? seating.tables.filter((t) => t.eventId === eventId) : seating.tables;
+    const eventGuests = eventId ? guests.filter((g) => g.eventId === eventId) : guests;
+
+    const assignedSet = new Set<string>();
+    const duplicateIds = new Set<string>();
+    for (const t of tables) {
+      for (const gid of t.guestIds) {
+        if (assignedSet.has(gid)) duplicateIds.add(gid);
+        assignedSet.add(gid);
+      }
+    }
+
+    res.json({
+      areas,
+      tables,
+      guests: eventGuests,
+      unassignedGuests: eventGuests.filter((g) => !assignedSet.has(g.id)),
+      duplicateGuestIds: Array.from(duplicateIds),
+    });
+  });
+
+  app.post('/api/seating/areas', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { eventId, name, description } = req.body ?? {};
+    if (!eventId || !String(name ?? '').trim()) {
+      res.status(400).json({ error: 'Event and area name are required.' });
+      return;
+    }
+    const area = {
+      id: createId('area'),
+      eventId,
+      name: String(name).trim(),
+      description: String(description ?? '').trim(),
+    };
+    await mutateJson<SeatingData>(FILES.seating, { areas: [], tables: [] }, (s) => ({
+      ...s,
+      areas: [...s.areas, area],
+    }));
+    await logActivity('seating', 'Created seating area', `Added seating area "${area.name}".`, req.user!.name, eventId);
+    res.status(201).json({ area });
+  });
+
+  app.post('/api/seating/tables', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { eventId, areaId, name, shape, capacity } = req.body ?? {};
+    if (!eventId || !areaId || !String(name ?? '').trim()) {
+      res.status(400).json({ error: 'Event, area, and table name are required.' });
+      return;
+    }
+    const cap = Math.max(1, Math.min(40, Number(capacity) || 8));
+    const table = {
+      id: createId('tbl'),
+      eventId,
+      areaId,
+      name: String(name).trim(),
+      shape: shape || 'Round',
+      capacity: cap,
+      posX: Number(req.body.posX) || 20,
+      posY: Number(req.body.posY) || 24,
+      guestIds: [] as string[],
+    };
+    await mutateJson<SeatingData>(FILES.seating, { areas: [], tables: [] }, (s) => ({
+      ...s,
+      tables: [...s.tables, table],
