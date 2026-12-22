@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  /* Layer 1: Core Colors — EventSphere Editorial Luxury Palette */
+  --primary-00: #fbf6f7;
+  --primary-50: #f3e6e9;
+  --primary-100: #e5cad0;
+  --primary-200: #cca0aa;
+  --primary-300: #ab6d7c;
+  --primary-400: #7f4452;
+  --primary-500: #572b35;
+  --primary-600: #49232c;
+  --primary-700: #3c1c24;
+  --primary-800: #2e151b;
+  --primary-900: #1f0e12;
+  --primary-1000: #13080b;
+
+  --accent-00: #fcf5f6;
+  --accent-50: #f7e4e6;
+  --accent-100: #ecc3c8;
+  --accent-200: #dc9ba3;
+  --accent-300: #c8727c;
+  --accent-400: #b85d68;
+  --accent-500: #a94d58;
+  --accent-600: #8e3e48;
+  --accent-700: #723038;
+  --accent-800: #562329;
+  --accent-900: #3b171b;
+  --accent-1000: #240d10;
+
+  --ivory-00: #ffffff;
+  --ivory-50: #fcf9f4;
+  --ivory-100: #f4ebdd;
+  --ivory-150: #ece0cf;
+  --ivory-200: #e3d3bd;
+  --ivory-300: #d1bda2;
+  --ivory-400: #b59f83;
+  --ivory-500: #8f7b65;
+  --ivory-600: #6b5e52;
+  --ivory-700: #4b433d;
+  --ivory-800: #34302d;
+  --ivory-850: #2b2826;
+  --ivory-900: #252322;
+  --ivory-1000: #151312;
+
+  --green-50: #ecf4ef;
+  --green-200: #9dc5aa;
+  --green-500: #2d6a4f;
+  --green-700: #1e4d38;
+
+  --yellow-50: #fbf3e2;
+  --yellow-200: #e6c67e;
+  --yellow-500: #9c6b17;
+  --yellow-700: #78500d;
+
+  --red-50: #faecee;
+  --red-200: #e3a7ae;
+  --red-500: #9b2c38;
+  --red-700: #771f29;
+
+  --ivory-alpha-72: rgba(244, 235, 221, 0.78);
+  --ivory-alpha-92: rgba(244, 235, 221, 0.94);
+  --charcoal-alpha-24: rgba(37, 35, 34, 0.24);
+  --charcoal-alpha-40: rgba(37, 35, 34, 0.4);
+
+  /* Layer 2: Color System Semantic Tokens (Light Editorial Theme) */
+  --surface-canvas: var(--ivory-100);
+  --surface-primary: var(--ivory-00);
+  --surface-primary-subtle: var(--ivory-50);
+  --surface-primary-hover: var(--ivory-150);
+  --surface-secondary: var(--ivory-150);
+  --surface-secondary-hover: var(--ivory-200);
+  --surface-primary-brand: var(--primary-500);
+  --surface-accent-subtle: var(--accent-50);
+  --surface-success-subtle: var(--green-50);
+  --surface-warning-subtle: var(--yellow-50);
