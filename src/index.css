@@ -79,3 +79,84 @@
   --surface-accent-subtle: var(--accent-50);
   --surface-success-subtle: var(--green-50);
   --surface-warning-subtle: var(--yellow-50);
+  --surface-error-subtle: var(--red-50);
+
+  --border-primary: var(--ivory-200);
+  --border-secondary: var(--ivory-300);
+  --border-strong: var(--ivory-400);
+  --border-action: var(--primary-500);
+  --border-error: var(--red-500);
+  --border-success: var(--green-500);
+  --border-warning: var(--yellow-500);
+
+  --action-primary: var(--primary-500);
+  --action-primary-hover: var(--primary-600);
+  --action-primary-active: var(--primary-700);
+  --action-primary-disabled: var(--primary-200);
+  --action-accent: var(--accent-500);
+  --action-accent-hover: var(--accent-600);
+  --action-secondary: var(--ivory-00);
+  --action-secondary-hover: var(--ivory-150);
+  --action-error: var(--red-500);
+  --action-error-hover: var(--red-700);
+
+  --text-primary: var(--ivory-900);
+  --text-secondary: var(--ivory-700);
+  --text-subtle: var(--ivory-600);
+  --text-muted: var(--ivory-500);
+  --text-inverted: var(--ivory-00);
+  --text-brand: var(--primary-500);
+  --text-accent: var(--accent-500);
+  --text-success: var(--green-700);
+  --text-warning: var(--yellow-700);
+  --text-error: var(--red-700);
+
+  --icon-default: var(--ivory-900);
+  --icon-subtle: var(--ivory-600);
+  --icon-brand: var(--primary-500);
+  --icon-inverted: var(--ivory-00);
+
+  /* Strict Spacing Tokens (B2) */
+  --spacing-0: 0px;
+  --spacing-25: 2px;
+  --spacing-50: 4px;
+  --spacing-75: 8px;
+  --spacing-100: 12px;
+  --spacing-200: 16px;
+  --spacing-300: 24px;
+  --spacing-400: 32px;
+  --spacing-500: 40px;
+  --spacing-600: 48px;
+  --spacing-700: 64px;
+  --spacing-800: 80px;
+  --spacing-900: 96px;
+
+  /* Motion curve (B7) */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  font-family: "Manrope", system-ui, sans-serif;
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+  scroll-behavior: smooth;
+  font-style: normal;
+}
+
+body {
+  font-family: "Manrope", system-ui, sans-serif;
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  font-style: normal;
+}
+
+* {
+  font-style: normal;
+}
+
+/* Accessibility focus rings */
+:focus-visible {
+  outline: 2px solid var(--primary-500);
+  outline-offset: 2px;
+}
