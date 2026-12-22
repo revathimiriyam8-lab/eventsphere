@@ -1694,3 +1694,172 @@ async function startServer() {
     const totalBudget = sumMoney(events.map((e) => e.estimatedBudget));
     const totalActual = sumMoney(expenses.map((x) => x.amount));
     const totalPaid = sumMoney(expenses.map((x) => x.paidAmount));
+
+    res.json({
+      summary: {
+        totalEvents: events.length,
+        totalGuests: guests.length,
+        acceptedGuests: guests.filter((g) => g.rsvpStatus === 'Accepted').length,
+        checkedInGuests: guests.filter((g) => g.attendanceStatus === 'Checked in').length,
+        totalBudget,
+        totalActual,
+        totalPaid,
+        outstandingBalance: Math.max(0, subMoney(totalActual, totalPaid)),
+        budgetUtilization: totalBudget > 0 ? Number(((totalActual / totalBudget) * 100).toFixed(1)) : 0,
+        completedTasks: tasks.filter((t) => t.status === 'Completed').length,
+        totalTasks: tasks.length,
+      },
+      rsvpData,
+      attendanceData,
+      eventComparison,
+      vendorSpend,
+      taskBreakdown,
+    });
+  });
+
+  app.get('/api/reports/export/csv', requireAuth, (req: AuthedRequest, res: Response) => {
+    const { events, guests, expenses, tasks } = buildReportScope(req.query);
+    const header = ['Event', 'Date', 'Category', 'Status', 'Guests', 'Accepted', 'Checked In', 'Planned Budget', 'Actual Spend', 'Completed Tasks', 'Total Tasks'];
+    const rows = events.map((e) => {
+      const g = guests.filter((x) => x.eventId === e.id);
+      const x = expenses.filter((y) => y.eventId === e.id);
+      const t = tasks.filter((z) => z.eventId === e.id);
+      return [
+        e.name,
+        e.date,
+        e.category,
+        e.status,
+        g.length,
+        g.filter((item) => item.rsvpStatus === 'Accepted').length,
+        g.filter((item) => item.attendanceStatus === 'Checked in').length,
+        e.estimatedBudget.toFixed(2),
+        sumMoney(x.map((item) => item.amount)).toFixed(2),
+        t.filter((item) => item.status === 'Completed').length,
+        t.length,
+      ];
+    });
+    const csv = [header, ...rows].map((r) => r.map(escapeCsvCell).join(',')).join('\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="eventsphere-analytics-report.csv"');
+    res.send(csv);
+  });
+
+  app.get('/api/reports/export/pdf', requireAuth, (req: AuthedRequest, res: Response) => {
+    const settings = readJsonSync<AppSettings>(FILES.settings, DEFAULT_SETTINGS);
+    const scope = buildReportScope(req.query);
+    streamEventSpherePdf(res, {
+      studioName: settings.studioName,
+      currency: settings.currency,
+      ...scope,
+    });
+  });
+
+  // =========================================================================
+  // Settings, Notifications, Activities & Demo Reset
+  // =========================================================================
+  app.get('/api/settings', requireAuth, (_req: AuthedRequest, res: Response) => {
+    const settings = readJsonSync<AppSettings>(FILES.settings, DEFAULT_SETTINGS);
+    res.json({ settings });
+  });
+
+  app.put('/api/settings', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const body = req.body ?? {};
+    const updated = await mutateJson<AppSettings>(FILES.settings, DEFAULT_SETTINGS, (current) => ({
+      ...current,
+      currency: String(body.currency ?? current.currency).slice(0, 3).toUpperCase(),
+      dateFormat: body.dateFormat ?? current.dateFormat,
+      studioName: String(body.studioName ?? current.studioName).trim() || current.studioName,
+      defaultEventCapacity: Math.max(10, Number(body.defaultEventCapacity ?? current.defaultEventCapacity)),
+      sessionTimeoutHours: Math.max(1, Math.min(168, Number(body.sessionTimeoutHours ?? current.sessionTimeoutHours))),
+      notificationsEnabled: body.notificationsEnabled !== undefined ? Boolean(body.notificationsEnabled) : current.notificationsEnabled,
+      emailDigestEnabled: body.emailDigestEnabled !== undefined ? Boolean(body.emailDigestEnabled) : current.emailDigestEnabled,
+      autoCheckInAlert: body.autoCheckInAlert !== undefined ? Boolean(body.autoCheckInAlert) : current.autoCheckInAlert,
+    }));
+    await logActivity('settings', 'Updated preferences', `Saved studio preferences for ${updated.studioName}.`, req.user!.name);
+    res.json({ settings: updated });
+  });
+
+  app.get('/api/activities', requireAuth, (_req: AuthedRequest, res: Response) => {
+    const activities = readJsonSync<ActivityLog[]>(FILES.activities, []);
+    res.json({ activities });
+  });
+
+  app.get('/api/notifications', requireAuth, (_req: AuthedRequest, res: Response) => {
+    const events = readJsonSync<EventRecord[]>(FILES.events, []);
+    const tasks = readJsonSync<Task[]>(FILES.tasks, []);
+    const expenses = readJsonSync<Expense[]>(FILES.expenses, []);
+    const schedules = readJsonSync<ScheduleSession[]>(FILES.schedules, []);
+    const settings = readJsonSync<AppSettings>(FILES.settings, DEFAULT_SETTINGS);
+    const notifications = computeNotifications(events, tasks, expenses, schedules, settings);
+    res.json({ notifications });
+  });
+
+  app.post('/api/notifications/:id/dismiss', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { id } = req.params;
+    await mutateJson<AppSettings>(FILES.settings, DEFAULT_SETTINGS, (current) => ({
+      ...current,
+      dismissedNotificationIds: Array.from(new Set([...(current.dismissedNotificationIds ?? []), id])),
+    }));
+    res.json({ ok: true });
+  });
+
+  app.post('/api/demo/reset', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const seed = buildSeedData();
+    await writeJson(FILES.events, seed.events);
+    await writeJson(FILES.guests, seed.guests);
+    await writeJson(FILES.seating, seed.seating);
+    await writeJson(FILES.vendors, seed.vendors);
+    await writeJson(FILES.budgets, seed.budgets);
+    await writeJson(FILES.expenses, seed.expenses);
+    await writeJson(FILES.schedules, seed.schedules);
+    await writeJson(FILES.tasks, seed.tasks);
+    await writeJson(FILES.settings, seed.settings);
+    await writeJson(FILES.activities, [
+      {
+        id: createId('act'),
+        module: 'settings',
+        action: 'Reset demo data',
+        detail: 'Restored all local JSON data files to the initial demonstration records.',
+        actor: req.user!.name,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    res.json({ ok: true });
+  });
+
+  // Return JSON 404 for unknown API paths
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  // Mount Vite middleware in dev or serve static dist in production
+  const isProd = process.env.NODE_ENV === 'production';
+  if (!isProd) {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req: Request, res: Response) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  // Fallback error handler
+  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+    console.error('[EventSphere Error]', err.message);
+    res.status(500).json({ error: 'Something went wrong processing your request. Please try again.' });
+  });
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`EventSphere server listening on http://localhost:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start EventSphere server:', err);
+  process.exit(1);
+});
