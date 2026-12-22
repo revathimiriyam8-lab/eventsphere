@@ -160,3 +160,84 @@ body {
   outline: 2px solid var(--primary-500);
   outline-offset: 2px;
 }
+
+/* Skip to content link */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  padding: 8px 12px;
+  background-color: var(--primary-500);
+  color: var(--ivory-00);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform 300ms var(--ease-editorial);
+}
+.skip-link:focus {
+  top: 16px;
+}
+
+/* Named Text Styles — Strictly Tailwind Scale Steps (B1) */
+.heading-1 {
+  font-size: 3.75rem; /* 60px text-6xl */
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.heading-2 {
+  font-size: 3rem; /* 48px text-5xl */
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.heading-3 {
+  font-size: 2.25rem; /* 36px text-4xl */
+  line-height: 2.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.heading-4 {
+  font-size: 1.875rem; /* 30px text-3xl */
+  line-height: 2.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.heading-5 {
+  font-size: 1.5rem; /* 24px text-2xl */
+  line-height: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.heading-6 {
+  font-size: 1.25rem; /* 20px text-xl */
+  line-height: 1.75rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.title-1 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 500;
+}
+.title-2 {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 500;
+}
+.title-3 {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+}
+.title-4 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
