@@ -95,3 +95,100 @@ export function TasksModule({
       if (q && !`${t.title} ${t.description} ${t.assignee}`.toLowerCase().includes(q)) return false;
       return true;
     });
+  }, [tasks, search, eventFilter, priorityFilter]);
+
+  const completedHistory = useMemo(
+    () =>
+      tasks
+        .filter((t) => t.status === 'Completed' && t.completedAt)
+        .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
+        .slice(0, 5),
+    [tasks]
+  );
+
+  const openCreate = (initialStatus: TaskStatus = 'To do') => {
+    setEditing(null);
+    setForm({
+      eventId: eventFilter !== 'All' ? eventFilter : (events[0]?.id ?? ''),
+      title: '',
+      description: '',
+      assignee: 'Claire Beaumont',
+      priority: 'Medium',
+      status: initialStatus,
+      dueDate: '',
+      checklist: [],
+    });
+    setNewCheckItem('');
+    setModalOpen(true);
+  };
+
+  const openEdit = (t: Task) => {
+    setEditing(t);
+    setForm({
+      eventId: t.eventId,
+      title: t.title,
+      description: t.description,
+      assignee: t.assignee,
+      priority: t.priority,
+      status: t.status,
+      dueDate: t.dueDate,
+      checklist: t.checklist ?? [],
+    });
+    setNewCheckItem('');
+    setModalOpen(true);
+  };
+
+  const addChecklistItem = () => {
+    if (!newCheckItem.trim()) return;
+    setForm((prev) => ({
+      ...prev,
+      checklist: [
+        ...prev.checklist,
+        { id: `chk_${Date.now()}`, text: newCheckItem.trim(), done: false },
+      ],
+    }));
+    setNewCheckItem('');
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.title.trim()) {
+      notify('error', 'Task title is required.');
+      return;
+    }
+    try {
+      if (editing) {
+        await apiFetch(`/api/tasks/${editing.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(form),
+        });
+        notify('success', `Saved task ${form.title}.`);
+      } else {
+        await apiFetch('/api/tasks', {
+          method: 'POST',
+          body: JSON.stringify(form),
+        });
+        notify('success', `Created task ${form.title}.`);
+      }
+      setModalOpen(false);
+      await load();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Unable to save task.');
+    }
+  };
+
+  const quickStatus = async (task: Task, status: TaskStatus) => {
+    try {
+      await apiFetch(`/api/tasks/${task.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      });
+      notify('success', `Moved "${task.title}" to ${status}.`);
+      await load();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Status update failed.');
+    }
+  };
+
+  const toggleChecklistOnCard = async (task: Task, itemId: string) => {
+    const nextChecklist = task.checklist.map((c) => (c.id === itemId ? { ...c, done: !c.done } : c));
