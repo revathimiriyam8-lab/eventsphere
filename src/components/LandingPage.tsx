@@ -699,3 +699,103 @@ export function LandingPage({
                   <div className="p-3 rounded-lg bg-[#FCF9F4] border border-[#ECE0CF]">
                     <p className="caption-4 text-[#6B5E52] tabular-nums">18:00 to 18:45</p>
                     <p className="body-5 text-[#252322]">Doors Open & Coat Check</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-[#FBF3E2] border border-[#E6C67E]">
+                    <p className="caption-4 text-[#78500D] tabular-nums">18:30 to 19:15</p>
+                    <p className="body-5 text-[#252322]">Chamber Quartet Prelude</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </RevealSection>
+
+        {/* 8. Event categories */}
+        <RevealSection id="categories" className="py-20 px-6">
+          <div className="max-w-[1200px] mx-auto flex flex-col gap-10">
+            <div className="max-w-[680px]">
+              <h2 className="heading-3 text-[#252322]">Structured for eight event formats</h2>
+              <p className="body-3 text-[#4B433D] mt-3">
+                From intimate vineyard receptions to multi track architectural forums, every event
+                shares clean records and tailored reporting.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {CATEGORY_CARDS.map((cat) => (
+                <article
+                  key={cat.name}
+                  className="es-surface p-2 flex flex-col gap-3 overflow-hidden"
+                >
+                  <div className="aspect-[4/3] w-full overflow-hidden rounded-lg">
+                    <EventCoverImage
+                      src={cat.image}
+                      alt={`${cat.name} venue photographed in editorial lighting`}
+                    />
+                  </div>
+                  <div className="px-3 pb-3">
+                    <h3 className="title-2 text-[#252322]">{cat.name}</h3>
+                    <p className="caption-2 text-[#4B433D] mt-1">{cat.detail}</p>
+                  </div>
+                </article>
+              ))}
+
+              <div className="es-surface p-6 flex flex-col justify-between gap-4 bg-[#FCF9F4]">
+                <h3 className="title-1 text-[#252322]">Additional formats</h3>
+                <div className="flex flex-col gap-4">
+                  {EXTRA_CATEGORIES.map((extra) => (
+                    <div key={extra.name} className="flex flex-col gap-1">
+                      <p className="body-4 text-[#572B35]">{extra.name}</p>
+                      <p className="caption-2 text-[#4B433D]">{extra.note}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </RevealSection>
+
+        {/* 9. FAQ section (8 questions) */}
+        <RevealSection id="faq" className="py-20 px-6">
+          <div className="max-w-[820px] mx-auto flex flex-col gap-8">
+            <div className="text-center max-w-[680px] mx-auto">
+              <h2 className="heading-3 text-[#252322]">Frequently asked questions</h2>
+              <p className="body-3 text-[#4B433D] mt-3">
+                Straight answers about storage, exports, module integration, and local studio access.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {FAQS.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={item.q} className="es-surface overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full p-5 flex items-center justify-between gap-4 text-left hover:bg-[#FCF9F4] transition-colors duration-300"
+                    >
+                      <span className="title-3 text-[#252322]">{item.q}</span>
+                      <CaretDown
+                        size={18}
+                        className="text-[#572B35] shrink-0 transition-transform duration-300"
+                        style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 pb-5">
+                        <div className="es-divider mb-4" />
+                        <p className="body-6 text-[#4B433D]">{item.a}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </RevealSection>
+
+        {/* 10. Final CTA */}
+        <RevealSection className="py-20 px-6">
+          <div className="max-w-[1200px] mx-auto rounded-2xl border border-[#572B35] bg-[#572B35] p-10 md:p-16 text-center flex flex-col items-center gap-6">
