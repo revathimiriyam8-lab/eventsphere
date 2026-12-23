@@ -399,3 +399,103 @@ export function LandingPage({
             <button
               type="button"
               onClick={() => {
+                setMenuOpen(false);
+                primaryAction();
+              }}
+              className="btn-primary w-full min-h-[48px]"
+            >
+              <span>{primaryLabel}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      <main id="landing-main">
+        {/* 1. Hero section — no eyebrow pills, max-width 680px, gradient heading text only */}
+        <section id="top" className="pt-32 md:pt-40 pb-16 px-6">
+          <div className="max-w-[1200px] mx-auto flex flex-col items-center text-center">
+            <div className="max-w-[680px] flex flex-col items-center gap-6">
+              <h1 className="heading-1 hero-heading-gradient">
+                Run every event
+                <br />
+                from one quiet desk
+              </h1>
+              <p className="body-3 text-[#4B433D] max-w-[600px]">
+                EventSphere brings guest lists, visual seating, vendor contracts, exact budgets,
+                run sheets, tasks, and analytics into one private local studio backed by plain JSON files.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={primaryAction}
+                  className="btn-primary min-h-[44px] px-4"
+                >
+                  <span>{primaryLabel}</span>
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+              <p className="caption-2 text-[#6B5E52]">
+                Runs locally with zero external databases, zero API keys, and full record ownership.
+              </p>
+            </div>
+
+            {/* Hero 16:9 Product & Atmosphere Visual */}
+            <div className="mt-12 w-full rounded-2xl border border-[#E3D3BD] bg-[#FFFFFF] p-2 md:p-3">
+              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl">
+                <EventCoverImage
+                  src={HERO_IMG}
+                  alt="Candlelit gala dining tables dressed in warm ivory linen with burgundy floral arrangements"
+                  className="w-full h-full object-cover"
+                />
+                <div
+                  className="absolute inset-0 flex flex-col justify-end p-6 md:p-8 text-left"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(37,35,34,0) 40%, rgba(37,35,34,0.78) 100%)',
+                  }}
+                >
+                  <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                    <div>
+                      <p className="caption-4 text-[#F4EBDD] opacity-90">
+                        Live studio workspace preview
+                      </p>
+                      <p className="heading-5 text-[#FFFFFF] mt-1">
+                        Winter Conservatory Gala
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-4 text-[#F4EBDD] caption-2 tabular-nums">
+                      <span>Jan 22, 2027</span>
+                      <span aria-hidden="true">·</span>
+                      <span>180 capacity</span>
+                      <span aria-hidden="true">·</span>
+                      <span>Confirmed</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Core benefits section */}
+        <RevealSection className="py-16 px-6">
+          <div className="max-w-[1200px] mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="es-surface p-6 flex flex-col gap-3">
+                <ShieldCheck size={24} className="text-[#572B35]" />
+                <h2 className="title-1 text-[#252322]">Local file sovereignty</h2>
+                <p className="body-6 text-[#4B433D]">
+                  All event records stay on your own disk in readable JSON files with atomic writes
+                  and corruption backups instead of locking data inside a third party cloud.
+                </p>
+              </div>
+              <div className="es-surface p-6 flex flex-col gap-3">
+                <GridFour size={24} className="text-[#572B35]" />
+                <h2 className="title-1 text-[#252322]">Connected across modules</h2>
+                <p className="body-6 text-[#4B433D]">
+                  Seat assignments respect guest counts, vendor payments update budget totals, and
+                  guest check ins refresh attendance reports with no manual copying.
+                </p>
+              </div>
+              <div className="es-surface p-6 flex flex-col gap-3">
+                <CurrencyDollar size={24} className="text-[#572B35]" />
