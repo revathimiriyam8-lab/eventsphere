@@ -382,3 +382,98 @@ Every landing page includes one large type section stating the core benefit or t
 - Minimum two lines of text.
 - A benefit statement or tagline, written in the voice of A5, not a generic section heading.
 
+**Typography**
+- Use Heading 3 to Heading 1 from the B1 text styles, depending on line count.
+- Max width capped like the hero, so lines break at meaningful points per B5.
+
+**Animation**
+- Text starts in a subtle, muted tone, roughly 25 to 35% opacity of the theme's base text color.
+- As the section scrolls into view, each word transitions individually from that muted tone to the full text color, in reading order.
+- Words activate one at a time as they cross a trigger line, not the entire block flipping at once. The transition uses the base curve from B7, never a linear fade.
+- Implement with `IntersectionObserver` per word, or a single scroll listener throttled through `requestAnimationFrame`. Never an unthrottled `window.addEventListener('scroll')`, per B7.
+- Under `prefers-reduced-motion`, show the final text at full color right away, with no word by word animation.
+
+---
+
+# Output format
+
+When generating a landing page from scratch, return these in order before writing code:
+
+1. **Page outline** — sections and their order
+2. **Hero copy** — headline, subheadline, CTA, proof line
+3. **Benefits** — three to five outcome driven bullets
+4. **How it works** — three steps
+5. **FAQ** — six to twelve questions and answers
+6. **SEO / AEO** — index or noindex recommendation, plus title and meta if indexed
+7. **Layout recommendation** — A, B, C, or D, and why
+
+Then build section by section per A6.
+
+---
+
+# Quick checklist
+
+**Strategy**
+- [ ] One offer, one audience, one primary action
+- [ ] No competing CTAs above the fold
+- [ ] Specific numbers instead of vague verbs
+- [ ] At least one risk reversal
+- [ ] Proof sits next to the claim it supports
+- [ ] Layout type chosen deliberately
+
+**Visual**
+- [ ] Single approved typeface, no italics, no ultra bold
+- [ ] No hyphens in copy, no orphaned words
+- [ ] Every font size lands on a Tailwind scale step
+- [ ] Every text element uses a named text style (Heading, Title, Body, Button, Caption)
+- [ ] Every spacing value comes from the spacing table
+- [ ] Nested radii follow the formula
+- [ ] No single sided card borders, no background gradients
+- [ ] Hero heading and subheading capped at 680px with meaningful line breaks
+- [ ] Icons from Phosphor, Solar, or Iconamoon
+- [ ] Every transition uses the B7 base curve, scroll reveals use IntersectionObserver
+- [ ] Tagline reveal section present, minimum two lines, words activate one at a time on scroll
+- [ ] No invented prices, stats, or testimonials; missing facts use marked placeholders
+- [ ] Checked at 390px with no overflow
+
+**Content and ship**
+- [ ] Real draft copy, believable names and numbers, no banned filler words
+- [ ] Hover, active, focus, loading, empty, and error states all present
+- [ ] No dead links, current nav item indicated
+- [ ] 404, legal links, form validation, favicon, meta tags, alt text
+
+---
+
+## Credits
+
+The no invented facts rule and reduced motion support for the tagline reveal were suggested by [@allen-baler](https://github.com/allen-baler) in [#1](https://github.com/elayadesign/ai-design-skills/pull/1).
+
+Parts of this skill were adapted from [taste-skill](https://github.com/Leonxlnx/taste-skill) by Leon Lin ([@LexnLin](https://x.com/LexnLin)), MIT licensed. Its redesign audit structure, content realism checks, and motion and navigation ideas informed the matching sections here, which have since been rewritten.
+
+<details>
+<summary>taste-skill license</summary>
+
+```
+MIT License
+
+Copyright (c) 2026 Leonxlnx
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+</details>
