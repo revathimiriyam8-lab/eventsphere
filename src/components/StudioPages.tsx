@@ -186,3 +186,96 @@ export function SettingsPage({
 
   useEffect(() => {
     setForm(settings);
+  }, [settings]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await apiFetch<{ settings: AppSettings }>('/api/settings', {
+        method: 'PUT',
+        body: JSON.stringify(form),
+      });
+      onSettingsUpdate(res.settings);
+      notify('success', 'Studio preferences saved to data/settings.json.');
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Unable to save settings.');
+    }
+  };
+
+  const handleResetDemo = async () => {
+    setResetting(true);
+    try {
+      await apiFetch('/api/demo/reset', { method: 'POST' });
+      const res = await apiFetch<{ settings: AppSettings }>('/api/settings');
+      onSettingsUpdate(res.settings);
+      setResetOpen(false);
+      notify('success', 'Demonstration records restored cleanly.');
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not reset demo data.');
+    } finally {
+      setResetting(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6 max-w-3xl">
+      <div>
+        <h1 className="heading-4 text-[#252322]">Settings & Preferences</h1>
+        <p className="body-6 text-[#6B5E52] mt-1">
+          Configure formatting defaults, session timeouts, and local JSON demonstration storage.
+        </p>
+      </div>
+
+      <form onSubmit={handleSave} className="es-surface p-6 flex flex-col gap-4">
+        <h2 className="title-1 text-[#252322]">Application preferences</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Field label="Studio name">
+            <input
+              type="text"
+              className="es-input"
+              value={form.studioName}
+              onChange={(e) => setForm({ ...form, studioName: e.target.value })}
+            />
+          </Field>
+          <Field label="Currency">
+            <select
+              className="es-input"
+              value={form.currency}
+              onChange={(e) => setForm({ ...form, currency: e.target.value })}
+            >
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="INR">INR (₹)</option>
+              <option value="CAD">CAD ($)</option>
+            </select>
+          </Field>
+          <Field label="Date display format">
+            <select
+              className="es-input"
+              value={form.dateFormat}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  dateFormat: e.target.value as AppSettings['dateFormat'],
+                })
+              }
+            >
+              <option value="MMM d, yyyy">Dec 21, 2026</option>
+              <option value="dd/MM/yyyy">21/12/2026</option>
+              <option value="yyyy-MM-dd">2026-12-21</option>
+            </select>
+          </Field>
+          <Field label="Default venue capacity">
+            <input
+              type="number"
+              min={10}
+              className="es-input tabular-nums"
+              value={form.defaultEventCapacity}
+              onChange={(e) =>
+                setForm({ ...form, defaultEventCapacity: Number(e.target.value) })
+              }
+            />
+          </Field>
+          <Field label="Session timeout (hours)">
+            <input
