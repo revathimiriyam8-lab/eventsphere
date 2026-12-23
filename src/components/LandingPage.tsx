@@ -99,3 +99,103 @@ const FEATURES = [
   },
   {
     num: '07',
+    title: 'Schedule & Agenda',
+    body: 'Arrange sessions chronologically, assign speakers and rooms, spot overlapping time blocks immediately, and print clean run sheets.',
+    icon: Clock,
+    span: 'lg:col-span-1',
+  },
+  {
+    num: '08',
+    title: 'Task Management',
+    body: 'Coordinate production work across Kanban columns or sorted tables with priorities, checklists, due dates, and overdue reminders.',
+    icon: CheckSquare,
+    span: 'lg:col-span-1',
+  },
+  {
+    num: '09',
+    title: 'Reports & Analytics',
+    body: 'Compare events with live charts grounded in stored JSON data, then export formatted CSV spreadsheets or local PDF summaries.',
+    icon: ChartBar,
+    span: 'lg:col-span-2',
+  },
+];
+
+const FAQS = [
+  {
+    q: 'Does EventSphere require an external database or cloud account?',
+    a: 'No. Every event, guest, table assignment, vendor payment, expense, session, task, and preference is written locally to structured JSON files inside your data folder with atomic writes and file locking.',
+  },
+  {
+    q: 'Do all nine modules share the same live event records?',
+    a: 'Yes. Creating an event makes it selectable across guests, seating, budgets, schedules, tasks, and reports immediately. Vendor payments also record matching expenses so dashboard totals stay exact.',
+  },
+  {
+    q: 'How does EventSphere prevent mistakes with seating capacity?',
+    a: 'The seating planner verifies every assignment before saving. It blocks placing the same guest at two tables within one event and prevents exceeding the configured seat count on any table.',
+  },
+  {
+    q: 'Are monetary calculations rounded accurately without floating point errors?',
+    a: 'Yes. All budget allocations, expenses, vendor balances, and report totals run through exact integer cent arithmetic, matching decimal ledger precision.',
+  },
+  {
+    q: 'Can I import guest lists and export printable reports or PDFs?',
+    a: 'Yes. You can import guests via CSV, download filtered guest and expense CSV files, print clean formatted agendas and guest lists directly from the browser, and export local binary PDF analytics reports.',
+  },
+  {
+    q: 'What happens when an event is deleted?',
+    a: 'EventSphere asks for confirmation and clearly explains the record policy before removing the event together with its associated guests, seating tables, budget categories, expenses, schedules, and tasks so no orphaned entries remain.',
+  },
+  {
+    q: 'Is local authentication intended for public internet production?',
+    a: 'No. Local studio registration, salted scrypt password hashing, and session cookies are built for private local workspace demonstrations rather than enterprise multi tenant production hosting.',
+  },
+  {
+    q: 'Can I restore the initial sample events after testing edits?',
+    a: 'Yes. Inside Settings and Preferences, the reset control restores all demonstration JSON records cleanly while keeping your studio account accessible.',
+  },
+];
+
+function RevealSection({
+  children,
+  className = '',
+  id,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  id?: string;
+}) {
+  const ref = useRef<HTMLElement | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.12 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <section
+      id={id}
+      ref={ref}
+      className={`${visible ? 'reveal-visible' : 'reveal-hidden'} ${className}`}
+    >
+      {children}
+    </section>
+  );
+}
+
+function TaglineReveal() {
