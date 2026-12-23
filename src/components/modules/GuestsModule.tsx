@@ -197,3 +197,102 @@ export function GuestsModule({
 
   const toggleCheckIn = async (g: EnrichedGuest) => {
     const next: AttendanceStatus = g.attendanceStatus === 'Checked in' ? 'Not checked in' : 'Checked in';
+    try {
+      await apiFetch(`/api/guests/${g.id}/checkin`, {
+        method: 'POST',
+        body: JSON.stringify({ attendanceStatus: next }),
+      });
+      notify('success', `${g.name} marked as ${next}.`);
+      await load();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Check in update failed.');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await apiFetch(`/api/guests/${deleteTarget.id}`, { method: 'DELETE' });
+      notify('success', `Removed ${deleteTarget.name} from directory.`);
+      setDeleteTarget(null);
+      await load();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Unable to remove guest.');
+    }
+  };
+
+  const handleImportCsv = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await apiFetch<{ count: number }>('/api/guests/import', {
+        method: 'POST',
+        body: JSON.stringify({ eventId: importEventId, csvText }),
+      });
+      notify('success', `Imported ${res.count} guest records from CSV.`);
+      setImportOpen(false);
+      await load();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'CSV import failed.');
+    }
+  };
+
+  const exportUrl = eventFilter !== 'All' ? `/api/guests/export/csv?eventId=${eventFilter}` : '/api/guests/export/csv';
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 no-print">
+        <div>
+          <h1 className="heading-4 text-[#252322]">Guest Management</h1>
+          <p className="body-6 text-[#6B5E52] mt-1">
+            Track invitations, RSVPs, dietary needs, seating links, check ins, and printable guest sheets.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="btn-secondary" onClick={() => setImportOpen(true)}>
+            <UploadSimple size={16} />
+            <span>Import CSV</span>
+          </button>
+          <a href={exportUrl} className="btn-secondary" download>
+            <DownloadSimple size={16} />
+            <span>Export CSV</span>
+          </a>
+          <button type="button" className="btn-secondary" onClick={() => window.print()}>
+            <Printer size={16} />
+            <span>Print list</span>
+          </button>
+          <button type="button" className="btn-primary" onClick={openCreate}>
+            <Plus size={16} />
+            <span>Add guest</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Summary strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="es-surface p-4">
+          <p className="caption-4 text-[#6B5E52]">Total listed</p>
+          <p className="heading-4 text-[#252322] tabular-nums mt-1">{filtered.length}</p>
+        </div>
+        <div className="es-surface p-4">
+          <p className="caption-4 text-[#6B5E52]">Accepted RSVP</p>
+          <p className="heading-4 text-[#2d6a4f] tabular-nums mt-1">
+            {filtered.filter((g) => g.rsvpStatus === 'Accepted').length}
+          </p>
+        </div>
+        <div className="es-surface p-4">
+          <p className="caption-4 text-[#6B5E52]">Pending RSVP</p>
+          <p className="heading-4 text-[#9c6b17] tabular-nums mt-1">
+            {filtered.filter((g) => g.rsvpStatus === 'Pending').length}
+          </p>
+        </div>
+        <div className="es-surface p-4">
+          <p className="caption-4 text-[#6B5E52]">Checked in</p>
+          <p className="heading-4 text-[#572B35] tabular-nums mt-1">
+            {filtered.filter((g) => g.attendanceStatus === 'Checked in').length}
+          </p>
+        </div>
+      </div>
+
+      {/* Filter Bar */}
+      <div className="es-surface p-4 grid grid-cols-1 md:grid-cols-4 gap-3 no-print">
+        <div className="relative">
