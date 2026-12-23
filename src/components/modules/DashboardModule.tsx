@@ -370,3 +370,95 @@ export function DashboardModule({
             {/* Calendar / Upcoming events preview */}
             <div className="es-surface p-6 flex flex-col gap-4">
               <div className="flex items-center justify-between">
+                <h2 className="title-1 text-[#252322]">Upcoming events</h2>
+                <button type="button" className="btn-ghost" onClick={() => onNavigate('events')}>
+                  View all
+                </button>
+              </div>
+              <div className="es-divider" />
+              {data.upcomingEvents.length === 0 ? (
+                <p className="body-6 text-[#6B5E52]">No upcoming events match the current filters.</p>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {data.upcomingEvents.map((evt) => (
+                    <button
+                      key={evt.id}
+                      type="button"
+                      onClick={() => onNavigate('events')}
+                      className="text-left p-3 rounded-lg bg-[#FCF9F4] border border-[#ECE0CF] hover:border-[#D1BDA2] transition-colors duration-300"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="body-4 text-[#252322] truncate">{evt.name}</span>
+                        <CalendarBlank size={15} className="text-[#572B35] shrink-0" />
+                      </div>
+                      <p className="caption-5 text-[#6B5E52] mt-1 tabular-nums">
+                        {formatDateReadable(evt.date, settings.dateFormat)} · {evt.category} · {evt.status}
+                      </p>
+                      <p className="caption-5 text-[#4B433D] mt-0.5 truncate">{evt.venue}</p>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Upcoming deadlines */}
+            <div className="es-surface p-6 flex flex-col gap-4">
+              <div className="flex items-center justify-between">
+                <h2 className="title-1 text-[#252322]">Upcoming deadlines</h2>
+                <button type="button" className="btn-ghost" onClick={() => onNavigate('tasks')}>
+                  Tasks
+                </button>
+              </div>
+              <div className="es-divider" />
+              {data.upcomingDeadlines.length === 0 ? (
+                <p className="body-6 text-[#6B5E52]">All tasks in this view are completed.</p>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {data.upcomingDeadlines.map((t) => (
+                    <div
+                      key={t.id}
+                      className="p-3 rounded-lg border"
+                      style={{
+                        backgroundColor: t.isOverdue ? 'var(--surface-error-subtle)' : '#FCF9F4',
+                        borderColor: t.isOverdue ? 'var(--border-error)' : '#ECE0CF',
+                      }}
+                    >
+                      <p className="body-4 text-[#252322]">{t.title}</p>
+                      <p className="caption-5 text-[#6B5E52] mt-1 tabular-nums">
+                        {t.isOverdue ? 'Overdue · ' : 'Due '}
+                        {t.dueDate ? formatDateReadable(t.dueDate, settings.dateFormat) : 'No date'} ·{' '}
+                        {t.priority} · {t.assignee}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Recent activity */}
+            <div className="es-surface p-6 flex flex-col gap-4">
+              <div className="flex items-center justify-between">
+                <h2 className="title-1 text-[#252322]">Recent activity</h2>
+                <button type="button" className="btn-ghost" onClick={() => onNavigate('activity')}>
+                  History
+                </button>
+              </div>
+              <div className="es-divider" />
+              <div className="flex flex-col gap-3">
+                {data.recentActivities.map((act) => (
+                  <div key={act.id} className="flex flex-col gap-0.5">
+                    <p className="body-5 text-[#252322]">{act.action}</p>
+                    <p className="caption-5 text-[#4B433D]">{act.detail}</p>
+                    <p className="caption-5 text-[#8F7B65] tabular-nums">
+                      {act.actor} · {act.createdAt.slice(0, 10)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
