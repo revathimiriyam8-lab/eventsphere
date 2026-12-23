@@ -308,3 +308,106 @@ export function SchedulesModule({
                     aria-label={`Edit ${s.title}`}
                   >
                     <PencilSimple size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost min-h-[34px] px-2 text-[#771f29]"
+                    onClick={() => setDeleteTarget(s)}
+                    aria-label={`Delete ${s.title}`}
+                  >
+                    <Trash size={15} />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <Modal
+        open={modalOpen}
+        title={editing ? 'Edit agenda session' : 'Add agenda session'}
+        onClose={() => setModalOpen(false)}
+      >
+        <form onSubmit={handleSave} className="flex flex-col gap-4">
+          <Field label="Session title" required>
+            <input
+              type="text"
+              className="es-input"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+            />
+          </Field>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Field label="Date" required>
+              <input
+                type="date"
+                className="es-input"
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
+              />
+            </Field>
+            <Field label="Start time" required>
+              <input
+                type="time"
+                className="es-input"
+                value={form.startTime}
+                onChange={(e) => setForm({ ...form, startTime: e.target.value })}
+              />
+            </Field>
+            <Field label="End time" required>
+              <input
+                type="time"
+                className="es-input"
+                value={form.endTime}
+                onChange={(e) => setForm({ ...form, endTime: e.target.value })}
+              />
+            </Field>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Field label="Speaker or lead">
+              <input
+                type="text"
+                className="es-input"
+                value={form.speaker}
+                onChange={(e) => setForm({ ...form, speaker: e.target.value })}
+              />
+            </Field>
+            <Field label="Room or location">
+              <input
+                type="text"
+                className="es-input"
+                value={form.location}
+                onChange={(e) => setForm({ ...form, location: e.target.value })}
+              />
+            </Field>
+          </div>
+          <Field label="Description">
+            <textarea
+              rows={3}
+              className="es-input"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-primary">
+              Save session
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete session"
+        description={`Remove "${deleteTarget?.title}" from this agenda?`}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+}
