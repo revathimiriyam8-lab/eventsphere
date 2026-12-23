@@ -535,3 +535,110 @@ export function EventsModule({
               >
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Start time">
+              <input
+                type="time"
+                className="es-input"
+                value={form.startTime}
+                onChange={(e) => setForm({ ...form, startTime: e.target.value })}
+              />
+            </Field>
+            <Field label="End time">
+              <input
+                type="time"
+                className="es-input"
+                value={form.endTime}
+                onChange={(e) => setForm({ ...form, endTime: e.target.value })}
+              />
+            </Field>
+            <Field label="Venue">
+              <input
+                type="text"
+                className="es-input"
+                value={form.venue}
+                onChange={(e) => setForm({ ...form, venue: e.target.value })}
+                placeholder="Alderwood Conservatory"
+              />
+            </Field>
+            <Field label="Organizer">
+              <input
+                type="text"
+                className="es-input"
+                value={form.organizer}
+                onChange={(e) => setForm({ ...form, organizer: e.target.value })}
+              />
+            </Field>
+            <Field label="Expected guests">
+              <input
+                type="number"
+                min={0}
+                className="es-input tabular-nums"
+                value={form.expectedGuests}
+                onChange={(e) => setForm({ ...form, expectedGuests: Number(e.target.value) })}
+              />
+            </Field>
+            <Field label="Maximum capacity">
+              <input
+                type="number"
+                min={1}
+                className="es-input tabular-nums"
+                value={form.maxCapacity}
+                onChange={(e) => setForm({ ...form, maxCapacity: Number(e.target.value) })}
+              />
+            </Field>
+            <Field label={`Estimated budget (${settings.currency})`}>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                className="es-input tabular-nums"
+                value={form.estimatedBudget}
+                onChange={(e) => setForm({ ...form, estimatedBudget: Number(e.target.value) })}
+              />
+            </Field>
+            <Field label="Address">
+              <input
+                type="text"
+                className="es-input"
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+              />
+            </Field>
+          </div>
+
+          <Field label="Description">
+            <textarea
+              rows={3}
+              className="es-input"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              placeholder="Outline program mood, hospitality style, and production notes."
+            />
+          </Field>
+
+          <Field label="Cover image">
+            <div className="flex flex-wrap gap-2">
+              <select
+                className="es-input flex-1 min-w-[200px]"
+                value={COVER_PRESETS.some((p) => p.url === form.coverImage) ? form.coverImage : ''}
+                onChange={(e) => {
+                  if (e.target.value) setForm({ ...form, coverImage: e.target.value });
+                }}
+              >
+                <option value="">Uploaded custom image</option>
+                {COVER_PRESETS.map((p) => (
+                  <option key={p.url} value={p.url}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+              <label className="btn-secondary cursor-pointer">
+                <UploadSimple size={16} />
+                <span>{uploading ? 'Uploading...' : 'Upload file'}</span>
+                <input
+                  type="file"
