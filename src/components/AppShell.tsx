@@ -104,3 +104,109 @@ export function AppShell({
 }: {
   route: AppRoute;
   user: SafeUser;
+  unreadNotifications: number;
+  studioName: string;
+  onNavigate: (r: AppRoute) => void;
+  onLogout: () => void;
+  children: React.ReactNode;
+}) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const studioLinks = NAV_ITEMS.filter((i) => i.group === 'studio');
+  const accountLinks = NAV_ITEMS.filter((i) => i.group === 'account');
+
+  const handleSelect = (r: AppRoute) => {
+    setDrawerOpen(false);
+    onNavigate(r);
+  };
+
+  const SidebarContent = (
+    <div className="h-full flex flex-col gap-6 p-4 bg-[#FFFFFF] border border-[#E3D3BD] rounded-2xl">
+      <div className="flex items-center justify-between gap-2 px-2 pt-1">
+        <button
+          type="button"
+          onClick={() => handleSelect('dashboard')}
+          className="text-left focus-visible:outline-2"
+        >
+          <BrandMark />
+        </button>
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(false)}
+          className="lg:hidden btn-ghost min-h-[36px] p-2"
+          aria-label="Close navigation menu"
+        >
+          <X size={18} />
+        </button>
+      </div>
+
+      <div className="es-divider" />
+
+      <nav aria-label="Studio modules" className="flex-1 overflow-y-auto flex flex-col gap-6 pr-1">
+        <div className="flex flex-col gap-1">
+          <p className="caption-4 text-[#6B5E52] px-3 pb-1">Workspace</p>
+          {studioLinks.map((item) => {
+            const Icon = item.icon;
+            const active = route === item.route;
+            return (
+              <button
+                key={item.route}
+                type="button"
+                onClick={() => handleSelect(item.route)}
+                aria-current={active ? 'page' : undefined}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-colors duration-300 whitespace-nowrap ${
+                  active
+                    ? 'bg-[#572B35] text-[#FFFFFF]'
+                    : 'text-[#4B433D] hover:bg-[#F4EBDD] hover:text-[#252322]'
+                }`}
+              >
+                <Icon size={18} weight={active ? 'fill' : 'regular'} />
+                <span className="title-4">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="es-divider" />
+
+        <div className="flex flex-col gap-1">
+          <p className="caption-4 text-[#6B5E52] px-3 pb-1">Studio</p>
+          {accountLinks.map((item) => {
+            const Icon = item.icon;
+            const active = route === item.route;
+            return (
+              <button
+                key={item.route}
+                type="button"
+                onClick={() => handleSelect(item.route)}
+                aria-current={active ? 'page' : undefined}
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left transition-colors duration-300 whitespace-nowrap ${
+                  active
+                    ? 'bg-[#572B35] text-[#FFFFFF]'
+                    : 'text-[#4B433D] hover:bg-[#F4EBDD] hover:text-[#252322]'
+                }`}
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon size={18} weight={active ? 'fill' : 'regular'} />
+                  <span className="title-4">{item.label}</span>
+                </span>
+                {item.route === 'notifications' && unreadNotifications > 0 && (
+                  <span
+                    className={`caption-3 tabular-nums ${
+                      active ? 'text-[#F4EBDD]' : 'text-[#A94D58]'
+                    }`}
+                  >
+                    {unreadNotifications}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <div className="es-divider" />
+
+      <div className="flex flex-col gap-3 px-1">
+        <div className="flex items-center gap-3 min-w-0 px-1">
+          <div className="w-9 h-9 rounded-lg bg-[#572B35] text-[#F4EBDD] flex items-center justify-center title-4 shrink-0">
