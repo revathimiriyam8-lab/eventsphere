@@ -199,3 +199,103 @@ function RevealSection({
 }
 
 function TaglineReveal() {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const lines = [
+    'Every seat, supplier, and deadline',
+    'held together in one calm studio',
+    'with zero spreadsheets left drifting.',
+  ];
+  const allWords = lines.flatMap((line, lineIdx) =>
+    line.split(' ').map((word, wordIdx) => ({ word, lineIdx, wordIdx }))
+  );
+  const [activeCount, setActiveCount] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setActiveCount(allWords.length);
+      return;
+    }
+    let ticking = false;
+    const update = () => {
+      const el = containerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      const start = vh * 0.85;
+      const end = vh * 0.25;
+      const progress = Math.min(1, Math.max(0, (start - rect.top) / (start - end)));
+      setActiveCount(Math.round(progress * allWords.length));
+      ticking = false;
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(update);
+      }
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [allWords.length]);
+
+  let globalIndex = 0;
+
+  return (
+    <section className="py-24 px-6">
+      <div ref={containerRef} className="max-w-[680px] mx-auto text-center">
+        <h2 className="heading-2">
+          {lines.map((line, lIdx) => (
+            <span key={lIdx} className="block">
+              {line.split(' ').map((word, wIdx) => {
+                const idx = globalIndex++;
+                const isLit = idx < activeCount;
+                return (
+                  <span
+                    key={`${lIdx}-${wIdx}`}
+                    className="inline-block mr-[0.28em] transition-opacity duration-500"
+                    style={{
+                      color: '#252322',
+                      opacity: isLit ? 1 : 0.26,
+                      transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    }}
+                  >
+                    {word}
+                  </span>
+                );
+              })}
+            </span>
+          ))}
+        </h2>
+      </div>
+    </section>
+  );
+}
+
+export function LandingPage({
+  isAuthenticated,
+  onNavigate,
+}: {
+  isAuthenticated: boolean;
+  onNavigate: (r: AppRoute) => void;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
+
+  const navLinks = [
+    { href: '#features', label: 'Features' },
+    { href: '#process', label: 'Process' },
+    { href: '#categories', label: 'Categories' },
+    { href: '#faq', label: 'FAQ' },
+  ];
+
+  const primaryAction = () => onNavigate(isAuthenticated ? 'dashboard' : 'register');
+  const primaryLabel = isAuthenticated ? 'Open workspace' : 'Get started';
+
+  return (
+    <div className="min-h-screen bg-[#F4EBDD] text-[#252322]">
+      <a href="#landing-main" className="skip-link">
+        Skip to content
+      </a>
+
+      {/* Floating centered navigation bar (B7) */}
