@@ -192,3 +192,100 @@ export function EmptyState({
   return (
     <div className="es-surface p-8 md:p-12 flex flex-col items-center justify-center text-center gap-4">
       <div className="w-12 h-12 rounded-xl bg-[#f4ebdd] border border-[#e3d3bd] flex items-center justify-center text-[#572b35]">
+        {icon}
+      </div>
+      <div className="max-w-md">
+        <h3 className="title-2 text-[#252322]">{title}</h3>
+        <p className="body-6 text-[#6b5e52] mt-1">{description}</p>
+      </div>
+      {actionLabel && onAction && (
+        <button type="button" className="btn-primary mt-2" onClick={onAction}>
+          {actionLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function ErrorBanner({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry?: () => void;
+}) {
+  return (
+    <div
+      className="rounded-xl p-4 flex items-center justify-between gap-4 border"
+      style={{ backgroundColor: 'var(--surface-error-subtle)', borderColor: 'var(--border-error)' }}
+      role="alert"
+    >
+      <div className="flex items-center gap-3 min-w-0">
+        <WarningCircle size={20} className="text-[#771f29] shrink-0" />
+        <p className="body-6 text-[#771f29]">{message}</p>
+      </div>
+      {onRetry && (
+        <button type="button" className="btn-secondary shrink-0" onClick={onRetry}>
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function EventCoverImage({
+  src,
+  alt,
+  className = 'w-full h-full object-cover',
+}: {
+  src?: string;
+  alt: string;
+  className?: string;
+}) {
+  const [failed, setFailed] = React.useState(false);
+
+  if (!src || failed) {
+    return (
+      <div className="w-full h-full bg-[#e3d3bd] flex flex-col items-center justify-center p-4 text-center">
+        <span className="title-5 text-[#572b35]">EventSphere</span>
+        <span className="caption-5 text-[#6b5e52] mt-1">{alt}</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      className={className}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+export function Field({
+  label,
+  error,
+  required,
+  children,
+  hint,
+}: {
+  label: string;
+  error?: string;
+  required?: boolean;
+  children: React.ReactNode;
+  hint?: string;
+}) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="title-4 text-[#252322]">
+        {label}
+        {required && <span className="text-[#9b2c38] ml-1">*</span>}
+      </span>
+      {children}
+      {error && <span className="caption-4 text-[#771f29]">{error}</span>}
+      {!error && hint && <span className="caption-5 text-[#6b5e52]">{hint}</span>}
+    </label>
+  );
+}
