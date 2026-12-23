@@ -578,3 +578,99 @@ export function TasksModule({
               >
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Due date">
+              <input
+                type="date"
+                className="es-input"
+                value={form.dueDate}
+                onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+              />
+            </Field>
+          </div>
+          <Field label="Description">
+            <textarea
+              rows={2}
+              className="es-input"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
+          </Field>
+          <div className="flex flex-col gap-2">
+            <span className="title-4 text-[#252322]">Checklist items</span>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                className="es-input flex-1"
+                placeholder="Add checklist step"
+                value={newCheckItem}
+                onChange={(e) => setNewCheckItem(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addChecklistItem();
+                  }
+                }}
+              />
+              <button type="button" className="btn-secondary" onClick={addChecklistItem}>
+                Add
+              </button>
+            </div>
+            {form.checklist.map((chk) => (
+              <div key={chk.id} className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#FCF9F4] border border-[#ECE0CF]">
+                <label className="flex items-center gap-2 caption-2 flex-1">
+                  <input
+                    type="checkbox"
+                    checked={chk.done}
+                    onChange={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        checklist: prev.checklist.map((item) =>
+                          item.id === chk.id ? { ...item, done: !item.done } : item
+                        ),
+                      }))
+                    }
+                  />
+                  <span>{chk.text}</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      checklist: prev.checklist.filter((item) => item.id !== chk.id),
+                    }))
+                  }
+                  className="text-[#771f29]"
+                  aria-label="Remove step"
+                >
+                  <Trash size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-primary">
+              Save task
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete task"
+        description={`Remove "${deleteTarget?.title}" permanently?`}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+}
