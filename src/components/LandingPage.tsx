@@ -299,3 +299,103 @@ export function LandingPage({
       </a>
 
       {/* Floating centered navigation bar (B7) */}
+      <div className="fixed top-4 left-0 right-0 z-40 px-4 flex justify-center pointer-events-none">
+        <header
+          className="pointer-events-auto w-full max-w-4xl px-4 py-2 rounded-xl border border-[#D1BDA2] flex items-center justify-between gap-6"
+          style={{
+            backgroundColor: 'rgba(244, 235, 221, 0.84)',
+            backdropFilter: 'blur(12px)',
+          }}
+        >
+          <a href="#top" className="whitespace-nowrap shrink-0">
+            <BrandMark />
+          </a>
+
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-6">
+            {navLinks.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="title-4 text-[#4B433D] hover:text-[#572B35] transition-colors duration-300 whitespace-nowrap shrink-0"
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="hidden md:flex items-center gap-2 shrink-0">
+            {!isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => onNavigate('login')}
+                className="btn-ghost"
+              >
+                Log in
+              </button>
+            )}
+            <button type="button" onClick={primaryAction} className="btn-primary">
+              <span>{primaryLabel}</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="md:hidden btn-secondary min-h-[40px] px-2.5"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+          >
+            <span
+              className="inline-flex transition-transform duration-500"
+              style={{
+                transform: menuOpen ? 'rotate(90deg)' : 'rotate(0deg)',
+                transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            >
+              {menuOpen ? <X size={18} /> : <List size={18} />}
+            </span>
+          </button>
+        </header>
+      </div>
+
+      {/* Full height mobile menu panel */}
+      {menuOpen && (
+        <div
+          className="fixed inset-0 z-30 md:hidden flex flex-col justify-between p-6 pt-24"
+          style={{
+            backgroundColor: 'rgba(244, 235, 221, 0.96)',
+            backdropFilter: 'blur(16px)',
+          }}
+        >
+          <nav className="flex flex-col gap-4">
+            {navLinks.map((link, idx) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={() => setMenuOpen(false)}
+                className="heading-4 text-[#252322] py-2"
+                style={{
+                  animation: `fadeUpLink 400ms cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(idx * 60, 360)}ms both`,
+                }}
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="flex flex-col gap-3">
+            {!isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onNavigate('login');
+                }}
+                className="btn-secondary w-full min-h-[48px]"
+              >
+                Log in
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
