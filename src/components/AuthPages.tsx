@@ -151,3 +151,79 @@ export function AuthPage({
                   style={{
                     backgroundColor: 'var(--surface-error-subtle)',
                     borderColor: 'var(--border-error)',
+                  }}
+                  role="alert"
+                >
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="btn-primary w-full min-h-[44px] mt-1"
+                disabled={loading}
+              >
+                {loading
+                  ? mode === 'login'
+                    ? 'Signing in...'
+                    : 'Creating account...'
+                  : mode === 'login'
+                  ? 'Sign in'
+                  : 'Create account'}
+              </button>
+            </form>
+          </div>
+
+          <div className="caption-2 text-[#6B5E52]">
+            {mode === 'login' ? (
+              <>
+                New to EventSphere?{' '}
+                <button
+                  type="button"
+                  onClick={() => onNavigate('register')}
+                  className="text-[#572B35] font-semibold hover:underline"
+                >
+                  Create an account
+                </button>
+              </>
+            ) : (
+              <>
+                Already have an account?{' '}
+                <button
+                  type="button"
+                  onClick={() => onNavigate('login')}
+                  className="text-[#572B35] font-semibold hover:underline"
+                >
+                  Sign in
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Right visual editorial panel */}
+        <div className="hidden lg:block relative rounded-xl overflow-hidden min-h-[540px]">
+          <EventCoverImage
+            src={AUTH_IMG}
+            alt="Refined wedding banquet table dressed in ivory linen with deep burgundy dahlias"
+            className="w-full h-full object-cover"
+          />
+          <div
+            className="absolute inset-0 flex flex-col justify-end p-8"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(37,35,34,0) 45%, rgba(37,35,34,0.82) 100%)',
+            }}
+          >
+            <p className="heading-5 text-[#FFFFFF]">
+              Calm control from guest list to final invoice.
+            </p>
+            <p className="caption-2 text-[#F4EBDD] mt-2">
+              Stored locally in structured JSON files. Zero external databases required.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
