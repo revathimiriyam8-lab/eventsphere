@@ -102,3 +102,106 @@ export function ReportsModule({ settings }: { settings: AppSettings }) {
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  const qs = buildQuery();
+  const csvUrl = `/api/reports/export/csv?${qs}`;
+  const pdfUrl = `/api/reports/export/pdf?${qs}`;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 no-print">
+        <div>
+          <h1 className="heading-4 text-[#252322]">Reports & Analytics</h1>
+          <p className="body-6 text-[#6B5E52] mt-1">
+            Live financial, guest, vendor, and task analytics computed directly from saved JSON records.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <a href={csvUrl} className="btn-secondary" download>
+            <DownloadSimple size={16} />
+            <span>Export CSV</span>
+          </a>
+          <a href={pdfUrl} className="btn-primary" download>
+            <FilePdf size={16} />
+            <span>Export PDF</span>
+          </a>
+          <button type="button" className="btn-secondary" onClick={() => window.print()}>
+            <Printer size={16} />
+            <span>Print report</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="es-surface p-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end no-print">
+        <label className="flex flex-col gap-1">
+          <span className="caption-4 text-[#6B5E52]">Event scope</span>
+          <select
+            className="es-input"
+            value={eventFilter}
+            onChange={(e) => setEventFilter(e.target.value)}
+          >
+            <option value="All">All events</option>
+            {events.map((evt) => (
+              <option key={evt.id} value={evt.id}>
+                {evt.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="caption-4 text-[#6B5E52]">From date</span>
+          <input
+            type="date"
+            className="es-input"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="caption-4 text-[#6B5E52]">To date</span>
+          <input
+            type="date"
+            className="es-input"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => {
+            setEventFilter('All');
+            setFromDate('');
+            setToDate('');
+          }}
+        >
+          Reset filters
+        </button>
+      </div>
+
+      {error && <ErrorBanner message={error} onRetry={load} />}
+
+      {loading || !data ? (
+        <div className="es-surface p-6">
+          <SkeletonRows rows={6} />
+        </div>
+      ) : (
+        <>
+          {/* Summary strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="es-surface p-5">
+              <p className="caption-4 text-[#6B5E52]">Budget utilization</p>
+              <p className="heading-4 text-[#572B35] tabular-nums mt-1">
+                {data.summary.budgetUtilization.toFixed(1)}%
+              </p>
+              <p className="caption-5 text-[#6B5E52] tabular-nums mt-1">
+                {formatCurrency(data.summary.totalActual, settings.currency)} of{' '}
+                {formatCurrency(data.summary.totalBudget, settings.currency)}
+              </p>
+            </div>
+            <div className="es-surface p-5">
+              <p className="caption-4 text-[#6B5E52]">Outstanding balance</p>
+              <p className="heading-4 text-[#A94D58] tabular-nums mt-1">
+                {formatCurrency(data.summary.outstandingBalance, settings.currency)}
