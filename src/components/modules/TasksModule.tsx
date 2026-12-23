@@ -288,3 +288,100 @@ export function TasksModule({
             <option key={p} value={p}>
               {p}
             </option>
+          ))}
+        </select>
+      </div>
+
+      {error && <ErrorBanner message={error} onRetry={load} />}
+
+      {loading ? (
+        <div className="es-surface p-6">
+          <SkeletonRows rows={6} />
+        </div>
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={<CheckSquare size={24} />}
+          title="No tasks match your filters"
+          description="Create production tasks with deadlines, priorities, and checklists for your team."
+          actionLabel="New task"
+          onAction={() => openCreate('To do')}
+        />
+      ) : viewMode === 'kanban' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+          {STATUSES.map((colStatus) => {
+            const colTasks = filtered.filter((t) => t.status === colStatus);
+            return (
+              <section key={colStatus} className="es-surface p-4 flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="title-3 text-[#252322]">{colStatus}</h2>
+                  <span className="caption-4 text-[#6B5E52] tabular-nums">{colTasks.length}</span>
+                </div>
+                <div className="es-divider" />
+                <div className="flex flex-col gap-3">
+                  {colTasks.map((t) => {
+                    const isOverdue = Boolean(t.status !== 'Completed' && t.dueDate && t.dueDate < today);
+                    const doneCount = t.checklist.filter((c) => c.done).length;
+                    return (
+                      <article
+                        key={t.id}
+                        className="p-3 rounded-xl border flex flex-col gap-2"
+                        style={{
+                          backgroundColor: isOverdue ? 'var(--surface-error-subtle)' : '#FCF9F4',
+                          borderColor: isOverdue ? 'var(--border-error)' : '#ECE0CF',
+                        }}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span
+                            className={`caption-4 ${
+                              t.priority === 'Urgent'
+                                ? 'text-[#771f29]'
+                                : t.priority === 'High'
+                                ? 'text-[#A94D58]'
+                                : 'text-[#6B5E52]'
+                            }`}
+                          >
+                            {t.priority}
+                            {isOverdue ? ' · Overdue' : ''}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openEdit(t)}
+                              className="p-1 text-[#6B5E52] hover:text-[#252322]"
+                              aria-label={`Edit ${t.title}`}
+                            >
+                              <PencilSimple size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(t)}
+                              className="p-1 text-[#771f29]"
+                              aria-label={`Delete ${t.title}`}
+                            >
+                              <Trash size={14} />
+                            </button>
+                          </div>
+                        </div>
+                        <p className="body-4 text-[#252322]">{t.title}</p>
+                        <p className="caption-5 text-[#6B5E52]">
+                          {eventNameMap.get(t.eventId) ?? 'General'} · {t.assignee}
+                        </p>
+                        {t.dueDate && (
+                          <p className="caption-5 text-[#6B5E52] tabular-nums">
+                            Due {formatDateReadable(t.dueDate, settings.dateFormat)}
+                          </p>
+                        )}
+                        {t.checklist.length > 0 && (
+                          <div className="flex flex-col gap-1 pt-1">
+                            <p className="caption-5 text-[#6B5E52] tabular-nums">
+                              Checklist {doneCount}/{t.checklist.length}
+                            </p>
+                            {t.checklist.slice(0, 3).map((chk) => (
+                              <label key={chk.id} className="flex items-center gap-2 caption-5 text-[#4B433D]">
+                                <input
+                                  type="checkbox"
+                                  checked={chk.done}
+                                  onChange={() => toggleChecklistOnCard(t, chk.id)}
+                                />
+                                <span className={chk.done ? 'line-through text-[#8F7B65]' : ''}>
+                                  {chk.text}
