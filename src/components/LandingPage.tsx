@@ -799,3 +799,103 @@ export function LandingPage({
         {/* 10. Final CTA */}
         <RevealSection className="py-20 px-6">
           <div className="max-w-[1200px] mx-auto rounded-2xl border border-[#572B35] bg-[#572B35] p-10 md:p-16 text-center flex flex-col items-center gap-6">
+            <h2 className="heading-3 text-[#FFFFFF] max-w-[680px]">
+              Bring every event detail into one calm studio
+            </h2>
+            <p className="body-3 text-[#F4EBDD] max-w-[560px]">
+              Sign in with the preloaded demonstration studio or register a local account to start
+              managing events immediately.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={primaryAction}
+                className="btn-secondary min-h-[44px] px-4"
+              >
+                <span>{primaryLabel}</span>
+                <ArrowRight size={16} />
+              </button>
+              {!isAuthenticated && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('login')}
+                  className="px-4 py-2 min-h-[44px] rounded-lg border border-[#A94D58] text-[#FFFFFF] button-sm hover:bg-[#49232C] transition-colors duration-300"
+                >
+                  Log in to demo studio
+                </button>
+              )}
+            </div>
+          </div>
+        </RevealSection>
+      </main>
+
+      {/* 11. Footer */}
+      <footer className="py-12 px-6">
+        <div className="max-w-[1200px] mx-auto flex flex-col gap-8">
+          <div className="es-divider" />
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="flex flex-col gap-2">
+              <BrandMark />
+              <p className="caption-2 text-[#6B5E52]">
+                Local event management studio with JSON file persistence.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-6 caption-2 text-[#4B433D]">
+              <a href="#features" className="hover:text-[#572B35]">
+                Features
+              </a>
+              <a href="#process" className="hover:text-[#572B35]">
+                Process
+              </a>
+              <a href="#categories" className="hover:text-[#572B35]">
+                Categories
+              </a>
+              <a href="#faq" className="hover:text-[#572B35]">
+                FAQ
+              </a>
+              <button
+                type="button"
+                onClick={() => setLegalModal('privacy')}
+                className="hover:text-[#572B35]"
+              >
+                Privacy
+              </button>
+              <button
+                type="button"
+                onClick={() => setLegalModal('terms')}
+                className="hover:text-[#572B35]"
+              >
+                Terms
+              </button>
+            </div>
+          </div>
+          <p className="caption-5 text-[#6B5E52]">
+            © 2026 EventSphere Studio. Local demonstration authentication is provided for single
+            workspace use and is not intended for public production deployment.
+          </p>
+        </div>
+      </footer>
+
+      <Modal
+        open={legalModal !== null}
+        title={legalModal === 'privacy' ? 'Local Privacy Notice' : 'Demonstration Terms'}
+        onClose={() => setLegalModal(null)}
+        maxWidth="max-w-lg"
+      >
+        {legalModal === 'privacy' ? (
+          <p className="body-6 text-[#4B433D]">
+            EventSphere stores all workspace data inside local JSON files inside this application
+            folder. No external AI APIs, third party tracking scripts, or remote databases receive
+            your guest, vendor, or budget records.
+          </p>
+        ) : (
+          <p className="body-6 text-[#4B433D]">
+            This application is a local event management studio built for demonstration and
+            internal workflow planning. Local accounts use salted password hashing and cookie
+            sessions, and should not be exposed directly as a public multi tenant internet service.
+          </p>
+        )}
+      </Modal>
+    </div>
+  );
+}
