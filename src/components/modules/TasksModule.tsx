@@ -481,3 +481,100 @@ export function TasksModule({
                           type="button"
                           onClick={() => openEdit(t)}
                           className="btn-ghost min-h-[34px] px-2"
+                        >
+                          <PencilSimple size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(t)}
+                          className="btn-ghost min-h-[34px] px-2 text-[#771f29]"
+                        >
+                          <Trash size={15} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Completion History */}
+      {completedHistory.length > 0 && (
+        <section className="es-surface p-6 flex flex-col gap-3">
+          <h2 className="title-2 text-[#252322]">Recent task completion history</h2>
+          <div className="es-divider" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {completedHistory.map((t) => (
+              <div key={t.id} className="p-3 rounded-lg bg-[#FCF9F4] border border-[#ECE0CF]">
+                <p className="body-5 text-[#252322]">{t.title}</p>
+                <p className="caption-5 text-[#6B5E52] mt-1 tabular-nums">
+                  {t.assignee} · Completed {(t.completedAt ?? '').slice(0, 10)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Create/Edit Modal */}
+      <Modal
+        open={modalOpen}
+        title={editing ? 'Edit task' : 'Create task'}
+        onClose={() => setModalOpen(false)}
+      >
+        <form onSubmit={handleSave} className="flex flex-col gap-4">
+          <Field label="Task title" required>
+            <input
+              type="text"
+              className="es-input"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+            />
+          </Field>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Field label="Event">
+              <select
+                className="es-input"
+                value={form.eventId}
+                onChange={(e) => setForm({ ...form, eventId: e.target.value })}
+              >
+                <option value="">General studio</option>
+                {events.map((evt) => (
+                  <option key={evt.id} value={evt.id}>
+                    {evt.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Assignee">
+              <input
+                type="text"
+                className="es-input"
+                value={form.assignee}
+                onChange={(e) => setForm({ ...form, assignee: e.target.value })}
+              />
+            </Field>
+            <Field label="Priority">
+              <select
+                className="es-input"
+                value={form.priority}
+                onChange={(e) => setForm({ ...form, priority: e.target.value as TaskPriority })}
+              >
+                {PRIORITIES.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Status">
+              <select
+                className="es-input"
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value as TaskStatus })}
+              >
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>
