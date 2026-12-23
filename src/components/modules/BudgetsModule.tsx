@@ -318,3 +318,110 @@ export function BudgetsModule({
               <h2 className="title-1 text-[#252322]">Estimated versus actual by category</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {data.categories.map((c) => {
+                  const pct = c.allocatedAmount > 0 ? Math.min(100, (c.actualSpent / c.allocatedAmount) * 100) : 0;
+                  return (
+                    <div key={c.id} className="p-4 rounded-xl bg-[#FCF9F4] border border-[#ECE0CF] flex flex-col gap-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="body-4 text-[#252322]">{c.name}</p>
+                          <p className="caption-5 text-[#6B5E52]">{eventNameMap.get(c.eventId)}</p>
+                        </div>
+                        <span className="caption-3 text-[#572B35] tabular-nums">
+                          {formatCurrency(c.actualSpent, settings.currency)} /{' '}
+                          {formatCurrency(c.allocatedAmount, settings.currency)}
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-[#ECE0CF] overflow-hidden">
+                        <div
+                          className="h-full"
+                          style={{
+                            width: `${pct}%`,
+                            backgroundColor: c.remaining < 0 ? '#9b2c38' : '#A94D58',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Expense History Table */}
+          <div className="es-surface overflow-hidden">
+            <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h2 className="title-1 text-[#252322]">Expense history</h2>
+              <select
+                className="es-input w-auto min-w-[160px]"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as 'All' | 'Paid' | 'Partial' | 'Unpaid')}
+                aria-label="Filter expenses by payment status"
+              >
+                <option value="All">All statuses</option>
+                <option value="Paid">Paid</option>
+                <option value="Partial">Partial</option>
+                <option value="Unpaid">Unpaid</option>
+              </select>
+            </div>
+            {visibleExpenses.length === 0 ? (
+              <div className="p-8">
+                <EmptyState
+                  icon={<CurrencyDollar size={24} />}
+                  title="No expenses recorded"
+                  description="Log deposits, invoices, or record vendor payments to populate this ledger."
+                  actionLabel="Add expense"
+                  onAction={openNewExpense}
+                />
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#FCF9F4] caption-4 text-[#6B5E52]">
+                      <th className="py-3 px-4 font-semibold">Expense</th>
+                      <th className="py-3 px-4 font-semibold">Event / Category</th>
+                      <th className="py-3 px-4 font-semibold">Due date</th>
+                      <th className="py-3 px-4 font-semibold text-right">Amount</th>
+                      <th className="py-3 px-4 font-semibold text-right">Paid</th>
+                      <th className="py-3 px-4 font-semibold text-right">Balance</th>
+                      <th className="py-3 px-4 font-semibold">Status</th>
+                      <th className="py-3 px-4 font-semibold text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleExpenses.map((x) => {
+                      const bal = Math.max(0, subMoney(x.amount, x.paidAmount));
+                      return (
+                        <tr
+                          key={x.id}
+                          className="hover:bg-[#FCF9F4] transition-colors"
+                          style={{ boxShadow: 'inset 0 1px 0 #ECE0CF' }}
+                        >
+                          <td className="py-3 px-4">
+                            <p className="body-4 text-[#252322]">{x.title}</p>
+                            <p className="caption-5 text-[#6B5E52]">
+                              {x.source === 'vendor' ? 'Synced from vendor' : 'Manual entry'}
+                              {x.reference ? ` · ${x.reference}` : ''}
+                            </p>
+                          </td>
+                          <td className="py-3 px-4 caption-2 text-[#4B433D]">
+                            {eventNameMap.get(x.eventId) ?? 'Event'} · {catNameMap.get(x.categoryId) ?? 'General'}
+                          </td>
+                          <td className="py-3 px-4 caption-2 text-[#4B433D] tabular-nums">
+                            {formatDateReadable(x.dueDate || x.date, settings.dateFormat)}
+                          </td>
+                          <td className="py-3 px-4 body-5 text-[#252322] text-right tabular-nums">
+                            {formatCurrency(x.amount, settings.currency)}
+                          </td>
+                          <td className="py-3 px-4 body-5 text-[#1e4d38] text-right tabular-nums">
+                            {formatCurrency(x.paidAmount, settings.currency)}
+                          </td>
+                          <td className="py-3 px-4 body-5 text-[#A94D58] text-right tabular-nums">
+                            {formatCurrency(bal, settings.currency)}
+                          </td>
+                          <td className="py-3 px-4 caption-4">
+                            <span
+                              className={
+                                x.status === 'Paid'
+                                  ? 'text-[#1e4d38]'
+                                  : x.status === 'Partial'
