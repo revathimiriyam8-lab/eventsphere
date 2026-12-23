@@ -642,3 +642,110 @@ export function EventsModule({
                 <span>{uploading ? 'Uploading...' : 'Upload file'}</span>
                 <input
                   type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={handleUploadCover}
+                  disabled={uploading}
+                />
+              </label>
+            </div>
+          </Field>
+
+          {formError && (
+            <p className="caption-2 text-[#771f29]" role="alert">
+              {formError}
+            </p>
+          )}
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button type="button" className="btn-secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-primary" disabled={saving}>
+              {saving ? 'Saving...' : editing ? 'Save changes' : 'Create event'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Event Details Modal */}
+      <Modal
+        open={detailEvent !== null}
+        title={detailEvent?.name ?? ''}
+        subtitle={detailEvent ? `${detailEvent.category} · ${detailEvent.status}` : ''}
+        onClose={() => setDetailEvent(null)}
+      >
+        {detailEvent && (
+          <div className="flex flex-col gap-5">
+            <div className="aspect-[16/9] w-full rounded-xl overflow-hidden">
+              <EventCoverImage src={detailEvent.coverImage} alt={detailEvent.name} />
+            </div>
+            <p className="body-6 text-[#4B433D]">{detailEvent.description || 'No description added.'}</p>
+            <div className="es-divider" />
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 caption-2">
+              <div>
+                <p className="text-[#6B5E52]">Date</p>
+                <p className="body-5 text-[#252322] tabular-nums">
+                  {formatDateReadable(detailEvent.date, settings.dateFormat)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">Time</p>
+                <p className="body-5 text-[#252322] tabular-nums">
+                  {formatTime12h(detailEvent.startTime)} to {formatTime12h(detailEvent.endTime)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">Organizer</p>
+                <p className="body-5 text-[#252322]">{detailEvent.organizer}</p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">Venue</p>
+                <p className="body-5 text-[#252322]">{detailEvent.venue}</p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">Registered guests</p>
+                <p className="body-5 text-[#252322] tabular-nums">
+                  {detailEvent.guestCount} ({detailEvent.acceptedCount} accepted)
+                </p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">Open tasks</p>
+                <p className="body-5 text-[#252322] tabular-nums">{detailEvent.openTaskCount}</p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">Estimated budget</p>
+                <p className="body-5 text-[#252322] tabular-nums">
+                  {formatCurrency(detailEvent.estimatedBudget, settings.currency)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">Actual spend</p>
+                <p className="body-5 text-[#572B35] tabular-nums">
+                  {formatCurrency(detailEvent.actualSpend, settings.currency)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">Max capacity</p>
+                <p className="body-5 text-[#252322] tabular-nums">{detailEvent.maxCapacity}</p>
+              </div>
+            </div>
+            {detailEvent.address && (
+              <p className="caption-2 text-[#6B5E52]">Address: {detailEvent.address}</p>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete event and linked records"
+        description={`Deleting "${deleteTarget?.name}" will also remove its associated guests, seating tables, budget categories, expenses, agenda sessions, and tasks so no orphaned records remain. This cannot be undone.`}
+        confirmLabel="Delete permanently"
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+        loading={deleting}
+      />
+    </div>
+  );
+}
