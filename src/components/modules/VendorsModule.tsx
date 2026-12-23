@@ -418,3 +418,108 @@ export function VendorsModule({
                 type="text"
                 className="es-input"
                 value={form.contactName}
+                onChange={(e) => setForm({ ...form, contactName: e.target.value })}
+              />
+            </Field>
+            <Field label="Email">
+              <input
+                type="email"
+                className="es-input"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
+            </Field>
+            <Field label="Phone">
+              <input
+                type="text"
+                className="es-input"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              />
+            </Field>
+            <Field label={`Contract amount (${settings.currency})`}>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                className="es-input tabular-nums"
+                value={form.contractAmount}
+                onChange={(e) => setForm({ ...form, contractAmount: Number(e.target.value) })}
+              />
+            </Field>
+            <Field label="Rating (1 to 5)">
+              <input
+                type="number"
+                min={1}
+                max={5}
+                step="0.1"
+                className="es-input tabular-nums"
+                value={form.rating}
+                onChange={(e) => setForm({ ...form, rating: Number(e.target.value) })}
+              />
+            </Field>
+          </div>
+          <Field label="Services">
+            <textarea
+              rows={2}
+              className="es-input"
+              value={form.services}
+              onChange={(e) => setForm({ ...form, services: e.target.value })}
+            />
+          </Field>
+          <Field label="Associated events">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 rounded-lg bg-[#FCF9F4] border border-[#E3D3BD]">
+              {events.map((evt) => (
+                <label key={evt.id} className="flex items-center gap-2 caption-2 text-[#252322]">
+                  <input
+                    type="checkbox"
+                    checked={form.eventIds.includes(evt.id)}
+                    onChange={() => toggleEventId(evt.id)}
+                  />
+                  <span className="truncate">{evt.name}</span>
+                </label>
+              ))}
+            </div>
+          </Field>
+          <Field label="Notes">
+            <textarea
+              rows={2}
+              className="es-input"
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-primary">
+              Save vendor
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Record Payment Modal */}
+      <Modal
+        open={paymentVendor !== null}
+        title={`Record payment to ${paymentVendor?.name ?? ''}`}
+        subtitle="Automatically logs a matching paid expense entry inside Budget Management."
+        onClose={() => setPaymentVendor(null)}
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleRecordPayment} className="flex flex-col gap-4">
+          <Field label={`Amount (${settings.currency})`} required>
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              className="es-input tabular-nums"
+              value={paymentForm.amount}
+              onChange={(e) => setPaymentForm({ ...paymentForm, amount: Number(e.target.value) })}
+            />
+          </Field>
+          <Field label="Associated event" required>
+            <select
+              className="es-input"
+              value={paymentForm.eventId}
