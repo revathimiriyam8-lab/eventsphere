@@ -205,3 +205,106 @@ export function ReportsModule({ settings }: { settings: AppSettings }) {
               <p className="caption-4 text-[#6B5E52]">Outstanding balance</p>
               <p className="heading-4 text-[#A94D58] tabular-nums mt-1">
                 {formatCurrency(data.summary.outstandingBalance, settings.currency)}
+              </p>
+              <p className="caption-5 text-[#6B5E52] tabular-nums mt-1">
+                {formatCurrency(data.summary.totalPaid, settings.currency)} paid
+              </p>
+            </div>
+            <div className="es-surface p-5">
+              <p className="caption-4 text-[#6B5E52]">Guest attendance</p>
+              <p className="heading-4 text-[#252322] tabular-nums mt-1">
+                {data.summary.checkedInGuests} / {data.summary.totalGuests}
+              </p>
+              <p className="caption-5 text-[#6B5E52] tabular-nums mt-1">
+                {data.summary.acceptedGuests} accepted RSVPs
+              </p>
+            </div>
+            <div className="es-surface p-5">
+              <p className="caption-4 text-[#6B5E52]">Task completion</p>
+              <p className="heading-4 text-[#1e4d38] tabular-nums mt-1">
+                {data.summary.completedTasks} / {data.summary.totalTasks}
+              </p>
+              <p className="caption-5 text-[#6B5E52] tabular-nums mt-1">
+                {data.summary.totalTasks > 0
+                  ? `${((data.summary.completedTasks / data.summary.totalTasks) * 100).toFixed(0)}% complete`
+                  : 'No tasks'}
+              </p>
+            </div>
+          </div>
+
+          {/* Primary Charts */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="es-surface p-6 flex flex-col gap-4">
+              <h2 className="title-1 text-[#252322]">Planned versus actual spending</h2>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data.eventComparison}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#ECE0CF" />
+                    <XAxis dataKey="shortName" tick={{ fill: '#6B5E52', fontSize: 11 }} />
+                    <YAxis tick={{ fill: '#6B5E52', fontSize: 11 }} />
+                    <Tooltip formatter={(val) => formatCurrency(Number(val), settings.currency)} />
+                    <Legend />
+                    <Bar dataKey="plannedBudget" name="Planned" fill="#E3D3BD" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="actualSpend" name="Actual" fill="#572B35" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="es-surface p-6 flex flex-col gap-4">
+              <h2 className="title-1 text-[#252322]">Task progress breakdown</h2>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data.taskBreakdown}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#ECE0CF" />
+                    <XAxis dataKey="name" tick={{ fill: '#6B5E52', fontSize: 12 }} />
+                    <YAxis allowDecimals={false} tick={{ fill: '#6B5E52', fontSize: 12 }} />
+                    <Tooltip />
+                    <Bar dataKey="count" name="Tasks" fill="#A94D58" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="es-surface p-6 flex flex-col gap-4">
+              <h2 className="title-1 text-[#252322]">RSVP analysis</h2>
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={data.rsvpData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={45}
+                      outerRadius={78}
+                    >
+                      {data.rsvpData.map((_, i) => (
+                        <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="es-surface p-6 flex flex-col gap-4">
+              <h2 className="title-1 text-[#252322]">Attendance report</h2>
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={data.attendanceData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={45}
+                      outerRadius={78}
+                    >
+                      {data.attendanceData.map((_, i) => (
+                        <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                      ))}
