@@ -532,3 +532,109 @@ export function BudgetsModule({
                 onChange={(e) => setExpForm({ ...expForm, eventId: e.target.value })}
               >
                 {events.map((evt) => (
+                  <option key={evt.id} value={evt.id}>
+                    {evt.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Budget category">
+              <select
+                className="es-input"
+                value={expForm.categoryId}
+                onChange={(e) => setExpForm({ ...expForm, categoryId: e.target.value })}
+              >
+                <option value="">General</option>
+                {(data?.categories ?? [])
+                  .filter((c) => c.eventId === expForm.eventId)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          </div>
+          <Field label="Expense title" required>
+            <input
+              type="text"
+              className="es-input"
+              value={expForm.title}
+              onChange={(e) => setExpForm({ ...expForm, title: e.target.value })}
+            />
+          </Field>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Field label={`Total amount (${settings.currency})`} required>
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                className="es-input tabular-nums"
+                value={expForm.amount}
+                onChange={(e) => setExpForm({ ...expForm, amount: Number(e.target.value) })}
+              />
+            </Field>
+            <Field label={`Paid amount (${settings.currency})`}>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                className="es-input tabular-nums"
+                value={expForm.paidAmount}
+                onChange={(e) => setExpForm({ ...expForm, paidAmount: Number(e.target.value) })}
+              />
+            </Field>
+            <Field label="Invoice date">
+              <input
+                type="date"
+                className="es-input"
+                value={expForm.date}
+                onChange={(e) => setExpForm({ ...expForm, date: e.target.value })}
+              />
+            </Field>
+            <Field label="Due date">
+              <input
+                type="date"
+                className="es-input"
+                value={expForm.dueDate}
+                onChange={(e) => setExpForm({ ...expForm, dueDate: e.target.value })}
+              />
+            </Field>
+          </div>
+          <Field label="Reference number">
+            <input
+              type="text"
+              className="es-input"
+              value={expForm.reference}
+              onChange={(e) => setExpForm({ ...expForm, reference: e.target.value })}
+            />
+          </Field>
+          <Field label="Notes">
+            <textarea
+              rows={2}
+              className="es-input"
+              value={expForm.notes}
+              onChange={(e) => setExpForm({ ...expForm, notes: e.target.value })}
+            />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setExpModal(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-primary">
+              {editingExp ? 'Save changes' : 'Save expense'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={deleteExp !== null}
+        title="Delete expense"
+        description={`Remove "${deleteExp?.title}" from the financial ledger?`}
+        onConfirm={handleDeleteExpense}
+        onCancel={() => setDeleteExp(null)}
+      />
+    </div>
+  );
+}
