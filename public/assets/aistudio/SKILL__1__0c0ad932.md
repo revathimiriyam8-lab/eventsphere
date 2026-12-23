@@ -190,3 +190,99 @@ If an existing size does not land exactly on a step, snap it to the **closest st
 | `text-9xl` | 128px (8rem) | 1 |
 
 Do not combine scale snapping with independently set custom line heights elsewhere in an audit. Tracking and line height may only be adjusted **within** the value the matched step already provides, so the two rules never fight each other.
+
+### Text styles
+
+Every piece of text uses one of these named styles. Never style text with a loose size and weight. Use the names exactly as written, including capitalization.
+
+| Style | Scale step | Size / line height | Weight |
+|---|---|---|---|
+| Heading 1 | `text-6xl` | 60 / 60 | Semibold |
+| Heading 2 | `text-5xl` | 48 / 48 | Semibold |
+| Heading 3 | `text-4xl` | 36 / 40 | Semibold |
+| Heading 4 | `text-3xl` | 30 / 36 | Semibold |
+| Heading 5 | `text-2xl` | 24 / 32 | Semibold |
+| Heading 6 | `text-xl` | 20 / 28 | Semibold |
+| Title 1 | `text-xl` | 20 / 28 | Medium |
+| Title 2 | `text-lg` | 18 / 28 | Medium |
+| Title 3 | `text-base` | 16 / 24 | Medium |
+| Title 4 | `text-sm` | 14 / 20 | Medium |
+| Title 5 | `text-xs` | 12 / 16 | Medium |
+| Body 1 | `text-base` | 16 / 24 | Semibold |
+| Body 2 | `text-base` | 16 / 24 | Medium |
+| Body 3 | `text-base` | 16 / 24 | Regular |
+| Body 4 | `text-sm` | 14 / 20 | Semibold |
+| Body 5 | `text-sm` | 14 / 20 | Medium |
+| Body 6 | `text-sm` | 14 / 20 | Regular |
+| Button-lg | `text-lg` | 18 / 28 | Semibold |
+| Button-md | `text-base` | 16 / 24 | Semibold |
+| Button-sm | `text-sm` | 14 / 20 | Semibold |
+| Button-Xsm | `text-xs` | 12 / 16 | Semibold |
+| Caption 1 | `text-sm` | 14 / 20 | Medium |
+| Caption 2 | `text-sm` | 14 / 20 | Regular |
+| Caption 3 | `text-xs` | 12 / 16 | Semibold |
+| Caption 4 | `text-xs` | 12 / 16 | Medium |
+| Caption 5 | `text-xs` | 12 / 16 | Regular |
+
+How the groups work:
+
+- **Heading** for page and section headings, largest to smallest. Heading 1 is the hero.
+- **Title** for card titles, list item titles, labels that lead a block, and nav items.
+- **Body** for running text. Within each size, 1 is the strongest weight and the last is regular.
+- **Button** for text inside buttons only. Main buttons use Button-md, small header buttons use Button-sm.
+- **Caption** for metadata, helper text, badges, timestamps, and fine print.
+
+The sizes come from the type scale above, so a style never introduces an off scale value. If a project needs a new style, add the next number in its group (for example Body 7) built from a scale step, rather than inventing a new name.
+
+In code, define each style once as a reusable class or token with the same name in kebab case (`heading-1`, `body-4`, `button-md`, `caption-2`) and apply that, instead of repeating size and weight utilities on every element.
+
+## B2. Spacing
+
+Only these values. Nothing between them, nothing outside them.
+
+| Token | Value |
+|---|---|
+| Spacing-0 | 0 |
+| Spacing-25 | 2px |
+| Spacing-50 | 4px |
+| Spacing-75 | 8px |
+| Spacing-100 | 12px |
+| Spacing-200 | 16px |
+| Spacing-300 | 24px |
+| Spacing-400 | 32px |
+| Spacing-500 | 40px |
+| Spacing-600 | 48px |
+| Spacing-700 | 64px |
+| Spacing-800 | 80px |
+| Spacing-900 | 96px |
+
+**Main buttons:** 8px vertical padding, 12px horizontal padding.
+
+## B3. Corner radius
+
+Only use Tailwind's radius values.
+
+**Nested radius formula.** When a shape sits inside another shape and the gap between them is **less than 32px**:
+
+```
+inner radius = outer radius − gap
+```
+
+Apply this only when the result is **greater than 2**. Below that, leave the inner shape square or unchanged.
+
+Example: an outer card at `rounded-2xl` (16px) with 8px of internal padding gives an inner element an 8px radius (`rounded-lg`).
+
+## B4. Borders and backgrounds
+
+- **Never apply a border to only one side of a card.** Borders go all the way around or not at all.
+- **Never use gradients in backgrounds.** Backgrounds are flat.
+
+### Dark mode background colors
+
+Use only these:
+
+`#000000` · `#181818` · `#1F1F1F` · `#272727` · `#313131` · `#131209`
+
+## B5. Hero section
+
+### Heading color
