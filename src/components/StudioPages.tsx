@@ -92,3 +92,97 @@ export function ProfilePage({
               type="text"
               className="es-input"
               value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
+          </Field>
+          <Field label="Email address">
+            <input type="email" className="es-input bg-[#FCF9F4]" value={user.email} disabled />
+          </Field>
+          <Field label="Role">
+            <input
+              type="text"
+              className="es-input"
+              value={form.role}
+              onChange={(e) => setForm({ ...form, role: e.target.value })}
+            />
+          </Field>
+          <Field label="Organization">
+            <input
+              type="text"
+              className="es-input"
+              value={form.organization}
+              onChange={(e) => setForm({ ...form, organization: e.target.value })}
+            />
+          </Field>
+          <Field label="Phone">
+            <input
+              type="text"
+              className="es-input"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            />
+          </Field>
+        </div>
+        <div className="flex justify-end pt-2">
+          <button type="submit" className="btn-primary" disabled={saving}>
+            {saving ? 'Saving...' : 'Save profile'}
+          </button>
+        </div>
+      </form>
+
+      <form onSubmit={changePassword} className="es-surface p-6 flex flex-col gap-4">
+        <h2 className="title-1 text-[#252322]">Change local password</h2>
+        <p className="caption-2 text-[#6B5E52]">
+          Local accounts use salted scrypt hashing for demonstration security.
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Field label="Current password" required>
+            <input
+              type="password"
+              className="es-input"
+              value={pwForm.currentPassword}
+              onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
+            />
+          </Field>
+          <Field label="New password" required>
+            <input
+              type="password"
+              className="es-input"
+              value={pwForm.newPassword}
+              onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
+            />
+          </Field>
+          <Field label="Confirm password" required>
+            <input
+              type="password"
+              className="es-input"
+              value={pwForm.confirmPassword}
+              onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })}
+            />
+          </Field>
+        </div>
+        <div className="flex justify-end pt-2">
+          <button type="submit" className="btn-secondary">
+            Update password
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export function SettingsPage({
+  settings,
+  onSettingsUpdate,
+  notify,
+}: {
+  settings: AppSettings;
+  onSettingsUpdate: (s: AppSettings) => void;
+  notify: (tone: 'success' | 'error' | 'info', message: string) => void;
+}) {
+  const [form, setForm] = useState<AppSettings>(settings);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
+
+  useEffect(() => {
+    setForm(settings);
