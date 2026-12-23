@@ -96,3 +96,100 @@ export default function App() {
   const navigate = useCallback((next: AppRoute) => {
     const path = next === 'landing' ? '/' : next === 'not-found' ? '/404' : `/${next}`;
     if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+    setRoute(next);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => setRoute(readRouteFromPath());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    apiFetch<{ user: SafeUser | null; settings: AppSettings }>('/api/auth/me')
+      .then((res) => {
+        setUser(res.user);
+        if (res.settings) setSettings(res.settings);
+      })
+      .catch(() => {
+        setUser(null);
+      })
+      .finally(() => {
+        setBooting(false);
+      });
+  }, []);
+
+  // Protect workspace routes — redirect unauthenticated visitors to login
+  useEffect(() => {
+    if (!booting && !user && PROTECTED_ROUTES.has(route)) {
+      navigate('login');
+    }
+  }, [booting, user, route, navigate]);
+
+  // Keep unread notification badge current when authenticated
+  useEffect(() => {
+    if (!user) return;
+    apiFetch<{ notifications: Array<{ dismissed: boolean }> }>('/api/notifications')
+      .then((res) => setUnreadNotifications(res.notifications.filter((n) => !n.dismissed).length))
+      .catch(() => {});
+  }, [user, route]);
+
+  const handleLogout = async () => {
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Clear local state regardless
+    }
+    setUser(null);
+    setUnreadNotifications(0);
+    navigate('landing');
+    notify('info', 'Signed out of EventSphere.');
+  };
+
+  if (booting) {
+    return (
+      <div className="min-h-screen bg-[#F4EBDD] flex items-center justify-center p-6">
+        <div className="flex flex-col items-center gap-4">
+          <BrandMark />
+          <p className="caption-2 text-[#6B5E52]">Preparing studio workspace...</p>
+        </div>
+      </div>
+    );
+  }
+
+  let view: React.ReactNode;
+
+  if (route === 'landing') {
+    view = <LandingPage isAuthenticated={Boolean(user)} onNavigate={navigate} />;
+  } else if (route === 'login' || route === 'register') {
+    view = (
+      <AuthPage
+        mode={route}
+        onNavigate={navigate}
+        onSuccess={(authedUser, studioSettings) => {
+          setUser(authedUser);
+          setSettings(studioSettings);
+          navigate('dashboard');
+          notify('success', `Welcome back, ${authedUser.name}.`);
+        }}
+      />
+    );
+  } else if (route === 'not-found') {
+    view = (
+      <div className="min-h-screen bg-[#F4EBDD] flex items-center justify-center p-6">
+        <div className="es-surface p-10 max-w-md w-full text-center flex flex-col items-center gap-4">
+          <BrandMark />
+          <h1 className="heading-3 text-[#572B35]">404</h1>
+          <p className="title-2 text-[#252322]">Page not found</p>
+          <p className="body-6 text-[#6B5E52]">
+            The studio view you requested does not exist. Return to the overview or landing page.
+          </p>
+          <button
+            type="button"
+            className="btn-primary mt-2"
+            onClick={() => navigate(user ? 'dashboard' : 'landing')}
+          >
+            {user ? 'Go to dashboard' : 'Back to home'}
