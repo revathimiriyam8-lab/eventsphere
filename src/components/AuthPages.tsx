@@ -75,3 +75,79 @@ export function AuthPage({
               <span>Back</span>
             </button>
           </div>
+
+          <div className="flex flex-col gap-6">
+            <div>
+              <h1 className="heading-4 text-[#252322]">
+                {mode === 'login' ? 'Sign in to EventSphere' : 'Create your local studio'}
+              </h1>
+              <p className="body-6 text-[#6B5E52] mt-2">
+                {mode === 'login'
+                  ? 'Access your events, guest directory, seating charts, and budgets.'
+                  : 'Register a local account stored with salted password hashing inside data/users.json.'}
+              </p>
+            </div>
+
+            {mode === 'login' && (
+              <div className="rounded-xl p-3 bg-[#FCF9F4] border border-[#E3D3BD] flex items-start gap-2.5">
+                <Info size={18} className="text-[#572B35] shrink-0 mt-0.5" />
+                <div className="caption-2 text-[#4B433D]">
+                  Demo studio account prefilled: <strong>claire@eventsphere.local</strong> /{' '}
+                  <strong>EventSphere2026</strong>. Local authentication is for demonstration use.
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+              {mode === 'register' && (
+                <>
+                  <Field label="Full name" required>
+                    <input
+                      type="text"
+                      className="es-input"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Claire Beaumont"
+                      autoComplete="name"
+                    />
+                  </Field>
+                  <Field label="Studio or organization">
+                    <input
+                      type="text"
+                      className="es-input"
+                      value={organization}
+                      onChange={(e) => setOrganization(e.target.value)}
+                      placeholder="EventSphere Atelier"
+                    />
+                  </Field>
+                </>
+              )}
+
+              <Field label="Email address" required>
+                <input
+                  type="email"
+                  className="es-input"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@studio.local"
+                  autoComplete="email"
+                />
+              </Field>
+
+              <Field label="Password" required hint="Minimum 8 characters.">
+                <input
+                  type="password"
+                  className="es-input"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter password"
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                />
+              </Field>
+
+              {error && (
+                <div
+                  className="p-3 rounded-lg border text-[#771f29] caption-2"
+                  style={{
+                    backgroundColor: 'var(--surface-error-subtle)',
+                    borderColor: 'var(--border-error)',
