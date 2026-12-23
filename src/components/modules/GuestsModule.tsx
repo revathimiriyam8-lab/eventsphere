@@ -395,3 +395,102 @@ export function GuestsModule({
                     className="hover:bg-[#FCF9F4] transition-colors"
                     style={{ boxShadow: 'inset 0 1px 0 #ECE0CF' }}
                   >
+                    <td className="py-3 px-4">
+                      <button
+                        type="button"
+                        onClick={() => setDetailGuest(g)}
+                        className="text-left body-4 text-[#252322] hover:text-[#572B35]"
+                      >
+                        {g.name}
+                      </button>
+                      <p className="caption-5 text-[#6B5E52]">
+                        {g.email || g.phone || g.company || 'No contact listed'}
+                      </p>
+                    </td>
+                    <td className="py-3 px-4 caption-2 text-[#4B433D]">
+                      {eventNameMap.get(g.eventId) ?? 'Event'}
+                    </td>
+                    <td className="py-3 px-4 caption-2 text-[#4B433D]">{g.category}</td>
+                    <td className="py-3 px-4 caption-4">
+                      <span
+                        className={
+                          g.rsvpStatus === 'Accepted'
+                            ? 'text-[#1e4d38]'
+                            : g.rsvpStatus === 'Declined'
+                            ? 'text-[#771f29]'
+                            : g.rsvpStatus === 'Maybe'
+                            ? 'text-[#78500d]'
+                            : 'text-[#6B5E52]'
+                        }
+                      >
+                        {g.rsvpStatus}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 caption-2 text-[#4B433D]">
+                      {g.assignedTable ? g.assignedTable.tableName : 'Unassigned'}
+                    </td>
+                    <td className="py-3 px-4 caption-2 text-[#4B433D]">
+                      {g.dietaryPreferences || 'None'}
+                    </td>
+                    <td className="py-3 px-4 caption-4">
+                      <span
+                        className={
+                          g.attendanceStatus === 'Checked in'
+                            ? 'text-[#1e4d38]'
+                            : g.attendanceStatus === 'No show'
+                            ? 'text-[#771f29]'
+                            : 'text-[#6B5E52]'
+                        }
+                      >
+                        {g.attendanceStatus}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 no-print">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => toggleCheckIn(g)}
+                          className="btn-ghost min-h-[34px] px-2 button-xsm"
+                          title={g.attendanceStatus === 'Checked in' ? 'Undo check in' : 'Check in guest'}
+                        >
+                          <CheckCircle size={16} />
+                          <span>{g.attendanceStatus === 'Checked in' ? 'Undo' : 'Check in'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEdit(g)}
+                          className="btn-ghost min-h-[34px] px-2"
+                          aria-label={`Edit ${g.name}`}
+                        >
+                          <PencilSimple size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(g)}
+                          className="btn-ghost min-h-[34px] px-2 text-[#771f29]"
+                          aria-label={`Remove ${g.name}`}
+                        >
+                          <Trash size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {totalPages > 1 && (
+            <div className="p-4 flex items-center justify-between gap-4 no-print" style={{ boxShadow: 'inset 0 1px 0 #ECE0CF' }}>
+              <span className="caption-2 text-[#6B5E52] tabular-nums">
+                Page {page} of {totalPages} ({filtered.length} guests)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary min-h-[34px] button-xsm"
+                  disabled={page === 1}
+                  onClick={() => setPage((p) => p - 1)}
+                >
+                  Previous
+                </button>
