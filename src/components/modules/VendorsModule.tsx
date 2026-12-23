@@ -208,3 +208,108 @@ export function VendorsModule({
       notify('error', err instanceof Error ? err.message : 'Could not record payment.');
     }
   };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await apiFetch(`/api/vendors/${deleteTarget.id}`, { method: 'DELETE' });
+      notify('success', `Removed vendor ${deleteTarget.name}.`);
+      setDeleteTarget(null);
+      await load();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not delete vendor.');
+    }
+  };
+
+  const toggleEventId = (eid: string) => {
+    setForm((prev) => ({
+      ...prev,
+      eventIds: prev.eventIds.includes(eid)
+        ? prev.eventIds.filter((id) => id !== eid)
+        : [...prev.eventIds, eid],
+    }));
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[#252322]">Vendor Management</h1>
+          <p className="body-6 text-[#6B5E52] mt-1">
+            Manage supplier contracts, payment milestones, and automatic budget expense synchronization.
+          </p>
+        </div>
+        <button type="button" className="btn-primary" onClick={openCreate}>
+          <Plus size={16} />
+          <span>Add vendor</span>
+        </button>
+      </div>
+
+      {/* Filters */}
+      <div className="es-surface p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="relative md:col-span-2">
+          <MagnifyingGlass size={16} className="absolute left-3 top-3 text-[#6B5E52]" />
+          <input
+            type="search"
+            className="es-input pl-9"
+            placeholder="Search vendors, contacts, or services"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <select
+          className="es-input"
+          value={catFilter}
+          onChange={(e) => setCatFilter(e.target.value as 'All' | VendorCategory)}
+        >
+          <option value="All">All categories</option>
+          {CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <select
+          className="es-input"
+          value={payFilter}
+          onChange={(e) => setPayFilter(e.target.value as 'All' | 'Paid' | 'Partial' | 'Unpaid')}
+        >
+          <option value="All">All payment states</option>
+          <option value="Paid">Paid</option>
+          <option value="Partial">Partial</option>
+          <option value="Unpaid">Unpaid</option>
+        </select>
+      </div>
+
+      {error && <ErrorBanner message={error} onRetry={load} />}
+
+      {loading ? (
+        <div className="es-surface p-6">
+          <SkeletonRows rows={5} />
+        </div>
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={<Storefront size={24} />}
+          title="No vendors match your search"
+          description="Add catering, floral, photography, or audio suppliers to track contracts and payments."
+          actionLabel="Add vendor"
+          onAction={openCreate}
+        />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {filtered.map((v) => (
+            <article key={v.id} className="es-surface p-6 flex flex-col justify-between gap-5">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="caption-4 text-[#6B5E52]">
+                      {v.category} · {v.paymentStatus}
+                    </p>
+                    <h2 className="title-1 text-[#252322] mt-0.5">{v.name}</h2>
+                  </div>
+                  <div className="flex items-center gap-1 text-[#572B35] caption-3 tabular-nums">
+                    <Star size={14} weight="fill" />
+                    <span>{v.rating.toFixed(1)}</span>
+                  </div>
+                </div>
+                <p className="body-6 text-[#4B433D]">{v.services || 'General vendor services.'}</p>
