@@ -184,3 +184,96 @@ export function DashboardModule({
             value={category}
             onChange={(e) => setCategory(e.target.value as 'All' | EventCategory)}
           >
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="caption-4 text-[#6B5E52]">Status</span>
+          <select
+            className="es-input"
+            value={status}
+            onChange={(e) => setStatus(e.target.value as 'All' | EventStatus)}
+          >
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="caption-4 text-[#6B5E52]">From date</span>
+          <input
+            type="date"
+            className="es-input"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="caption-4 text-[#6B5E52]">To date</span>
+          <input
+            type="date"
+            className="es-input"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          className="btn-secondary w-full"
+          onClick={() => {
+            setCategory('All');
+            setStatus('All');
+            setFromDate('');
+            setToDate('');
+          }}
+        >
+          Clear filters
+        </button>
+      </div>
+
+      {error && <ErrorBanner message={error} onRetry={load} />}
+
+      {loading || !data ? (
+        <div className="es-surface p-6">
+          <SkeletonRows rows={6} />
+        </div>
+      ) : (
+        <>
+          {/* KPI Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="es-surface p-5 flex flex-col gap-2">
+              <p className="caption-4 text-[#6B5E52]">Total events</p>
+              <p className="heading-3 text-[#252322] tabular-nums">{data.kpis.totalEvents}</p>
+              <p className="caption-5 text-[#6B5E52] tabular-nums">
+                {data.kpis.upcomingEvents} upcoming · {data.kpis.completedEvents} completed
+              </p>
+            </div>
+            <div className="es-surface p-5 flex flex-col gap-2">
+              <p className="caption-4 text-[#6B5E52]">Registered guests</p>
+              <p className="heading-3 text-[#252322] tabular-nums">{data.kpis.totalGuests}</p>
+              <p className="caption-5 text-[#6B5E52] tabular-nums">
+                {data.rsvpSummary.Accepted} accepted · {data.kpis.checkedInGuests} checked in
+              </p>
+            </div>
+            <div className="es-surface p-5 flex flex-col gap-2">
+              <p className="caption-4 text-[#6B5E52]">Estimated budget</p>
+              <p className="heading-4 text-[#252322] tabular-nums">
+                {formatCurrency(data.kpis.estimatedBudget, settings.currency)}
+              </p>
+              <p className="caption-5 text-[#6B5E52] tabular-nums">
+                {formatCurrency(data.kpis.totalExpenses, settings.currency)} logged spend
+              </p>
+            </div>
+            <div className="es-surface p-5 flex flex-col gap-2">
+              <p className="caption-4 text-[#6B5E52]">Outstanding payments</p>
+              <p className="heading-4 text-[#A94D58] tabular-nums">
+                {formatCurrency(data.kpis.outstandingPayments, settings.currency)}
+              </p>
+              <p className="caption-5 text-[#6B5E52] tabular-nums">
+                {data.kpis.openTasks} open tasks · {data.kpis.overdueTasks} overdue
