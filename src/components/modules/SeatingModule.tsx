@@ -494,3 +494,102 @@ export function SeatingModule({
                   </div>
                 ))}
               </div>
+            )}
+          </aside>
+        </div>
+      )}
+
+      {/* Add Area Modal */}
+      <Modal open={areaModal} title="Add seating area" onClose={() => setAreaModal(false)} maxWidth="max-w-md">
+        <form onSubmit={handleAddArea} className="flex flex-col gap-4">
+          <Field label="Area name" required>
+            <input
+              type="text"
+              className="es-input"
+              value={areaName}
+              onChange={(e) => setAreaName(e.target.value)}
+              placeholder="Garden Courtyard"
+            />
+          </Field>
+          <Field label="Description">
+            <input
+              type="text"
+              className="es-input"
+              value={areaDesc}
+              onChange={(e) => setAreaDesc(e.target.value)}
+            />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setAreaModal(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-primary">
+              Save area
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Add Table Modal */}
+      <Modal open={tableModal} title="Add seating table" onClose={() => setTableModal(false)} maxWidth="max-w-md">
+        <form onSubmit={handleAddTable} className="flex flex-col gap-4">
+          <Field label="Area" required>
+            <select
+              className="es-input"
+              value={tableForm.areaId}
+              onChange={(e) => setTableForm({ ...tableForm, areaId: e.target.value })}
+            >
+              {(data?.areas ?? []).map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Table name" required>
+            <input
+              type="text"
+              className="es-input"
+              value={tableForm.name}
+              onChange={(e) => setTableForm({ ...tableForm, name: e.target.value })}
+              placeholder="Table 04 · Terrace"
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Shape">
+              <select
+                className="es-input"
+                value={tableForm.shape}
+                onChange={(e) => setTableForm({ ...tableForm, shape: e.target.value as TableShape })}
+              >
+                {SHAPES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Seat capacity">
+              <input
+                type="number"
+                min={1}
+                max={40}
+                className="es-input tabular-nums"
+                value={tableForm.capacity}
+                onChange={(e) => setTableForm({ ...tableForm, capacity: Number(e.target.value) })}
+              />
+            </Field>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setTableModal(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-primary">
+              Add table
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
