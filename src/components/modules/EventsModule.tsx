@@ -213,3 +213,110 @@ export function EventsModule({
         });
         notify('success', `Saved changes to ${form.name}.`);
       } else {
+        await apiFetch('/api/events', {
+          method: 'POST',
+          body: JSON.stringify(form),
+        });
+        notify('success', `Created event ${form.name}.`);
+      }
+      setModalOpen(false);
+      await load();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Could not save event.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDuplicate = async (evt: EnrichedEvent) => {
+    try {
+      await apiFetch(`/api/events/${evt.id}/duplicate`, { method: 'POST' });
+      notify('success', `Created draft copy of ${evt.name}.`);
+      await load();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not duplicate event.');
+    }
+  };
+
+  const handleArchive = async (evt: EnrichedEvent) => {
+    try {
+      await apiFetch(`/api/events/${evt.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: evt.status === 'Archived' ? 'Planning' : 'Archived' }),
+      });
+      notify(
+        'success',
+        evt.status === 'Archived' ? `Restored ${evt.name}.` : `Archived ${evt.name}.`
+      );
+      await load();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not update status.');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await apiFetch(`/api/events/${deleteTarget.id}?cascade=true`, { method: 'DELETE' });
+      notify('success', `Deleted ${deleteTarget.name} and linked records.`);
+      setDeleteTarget(null);
+      await load();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Delete failed.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[#252322]">Event Planner</h1>
+          <p className="body-6 text-[#6B5E52] mt-1">
+            Create, duplicate, archive, and schedule events connected to every studio module.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 p-1 bg-[#ECE0CF] rounded-lg border border-[#E3D3BD]">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`px-3 py-1.5 rounded-md button-xsm flex items-center gap-1.5 ${
+                viewMode === 'list' ? 'bg-white text-[#252322]' : 'text-[#6B5E52]'
+              }`}
+            >
+              <List size={14} />
+              List
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('calendar')}
+              className={`px-3 py-1.5 rounded-md button-xsm flex items-center gap-1.5 ${
+                viewMode === 'calendar' ? 'bg-white text-[#252322]' : 'text-[#6B5E52]'
+              }`}
+            >
+              <CalendarBlank size={14} />
+              Calendar
+            </button>
+          </div>
+          <button type="button" className="btn-primary" onClick={openCreate}>
+            <Plus size={16} />
+            <span>Create event</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="es-surface p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="relative md:col-span-2">
+          <MagnifyingGlass size={16} className="absolute left-3 top-3 text-[#6B5E52]" />
+          <input
+            type="search"
+            className="es-input pl-9"
+            placeholder="Search by event name, venue, or organizer"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
