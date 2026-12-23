@@ -212,3 +212,109 @@ export function BudgetsModule({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
+            className="es-input w-auto min-w-[200px]"
+            value={eventFilter}
+            onChange={(e) => setEventFilter(e.target.value)}
+            aria-label="Filter budget by event"
+          >
+            <option value="All">All events</option>
+            {events.map((evt) => (
+              <option key={evt.id} value={evt.id}>
+                {evt.name}
+              </option>
+            ))}
+          </select>
+          <a href={exportUrl} className="btn-secondary" download>
+            <DownloadSimple size={16} />
+            <span>Export CSV</span>
+          </a>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              setCatForm({
+                eventId: eventFilter !== 'All' ? eventFilter : (events[0]?.id ?? ''),
+                name: '',
+                allocatedAmount: 0,
+                notes: '',
+              });
+              setCatModal(true);
+            }}
+          >
+            <Plus size={16} />
+            <span>Category</span>
+          </button>
+          <button type="button" className="btn-primary" onClick={openNewExpense}>
+            <Plus size={16} />
+            <span>Add expense</span>
+          </button>
+        </div>
+      </div>
+
+      {error && <ErrorBanner message={error} onRetry={load} />}
+
+      {loading || !data ? (
+        <div className="es-surface p-6">
+          <SkeletonRows rows={6} />
+        </div>
+      ) : (
+        <>
+          {/* Summary KPI strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="es-surface p-5">
+              <p className="caption-4 text-[#6B5E52]">Planned budget</p>
+              <p className="heading-4 text-[#252322] tabular-nums mt-1">
+                {formatCurrency(data.summary.totalBudget, settings.currency)}
+              </p>
+              <p className="caption-5 text-[#6B5E52] mt-1 tabular-nums">
+                {data.summary.utilization.toFixed(1)}% utilized
+              </p>
+            </div>
+            <div className="es-surface p-5">
+              <p className="caption-4 text-[#6B5E52]">Actual expenses</p>
+              <p className="heading-4 text-[#572B35] tabular-nums mt-1">
+                {formatCurrency(data.summary.totalSpent, settings.currency)}
+              </p>
+              <p className="caption-5 text-[#6B5E52] mt-1 tabular-nums">
+                {formatCurrency(data.summary.remaining, settings.currency)} remaining
+              </p>
+            </div>
+            <div className="es-surface p-5">
+              <p className="caption-4 text-[#6B5E52]">Settled payments</p>
+              <p className="heading-4 text-[#1e4d38] tabular-nums mt-1">
+                {formatCurrency(data.summary.totalPaid, settings.currency)}
+              </p>
+            </div>
+            <div className="es-surface p-5">
+              <p className="caption-4 text-[#6B5E52]">Outstanding balance</p>
+              <p className="heading-4 text-[#A94D58] tabular-nums mt-1">
+                {formatCurrency(data.summary.outstanding, settings.currency)}
+              </p>
+            </div>
+          </div>
+
+          {/* Utilization progress bar */}
+          <div className="es-surface p-6 flex flex-col gap-3">
+            <div className="flex items-center justify-between caption-2">
+              <span className="title-3 text-[#252322]">Portfolio utilization</span>
+              <span className="body-4 text-[#572B35] tabular-nums">
+                {data.summary.utilization.toFixed(1)}%
+              </span>
+            </div>
+            <div className="w-full h-3 rounded-full bg-[#ECE0CF] overflow-hidden">
+              <div
+                className="h-full transition-all duration-500"
+                style={{
+                  width: `${Math.min(100, data.summary.utilization)}%`,
+                  backgroundColor: data.summary.utilization > 100 ? '#9b2c38' : '#572B35',
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Budget Categories Breakdown */}
+          {data.categories.length > 0 && (
+            <div className="es-surface p-6 flex flex-col gap-4">
+              <h2 className="title-1 text-[#252322]">Estimated versus actual by category</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {data.categories.map((c) => {
