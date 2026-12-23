@@ -95,3 +95,100 @@ export function Modal({
       aria-modal="true"
       aria-label={title}
       onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className={`w-full ${maxWidth} max-h-[90vh] flex flex-col bg-white border border-[#e3d3bd] rounded-2xl overflow-hidden`}
+      >
+        <div className="p-6 flex items-start justify-between gap-4 shrink-0">
+          <div className="min-w-0">
+            <h2 className="heading-6 text-[#252322]">{title}</h2>
+            {subtitle && <p className="caption-2 text-[#6b5e52] mt-1">{subtitle}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-ghost min-h-[36px] p-2"
+            aria-label="Close modal"
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <div className="es-divider" />
+        <div className="p-6 overflow-y-auto flex-1">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export function ConfirmDialog({
+  open,
+  title,
+  description,
+  confirmLabel = 'Confirm delete',
+  onConfirm,
+  onCancel,
+  loading = false,
+  danger = true,
+  extra,
+}: {
+  open: boolean;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  loading?: boolean;
+  danger?: boolean;
+  extra?: React.ReactNode;
+}) {
+  return (
+    <Modal open={open} title={title} onClose={onCancel} maxWidth="max-w-md">
+      <div className="flex flex-col gap-4">
+        <p className="body-6 text-[#4b433d]">{description}</p>
+        {extra}
+        <div className="flex items-center justify-end gap-2 pt-2">
+          <button type="button" className="btn-secondary" onClick={onCancel} disabled={loading}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className={danger ? 'btn-danger' : 'btn-primary'}
+            onClick={onConfirm}
+            disabled={loading}
+          >
+            {loading ? 'Processing...' : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+export function SkeletonRows({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="flex flex-col gap-3" aria-label="Loading content">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="h-12 rounded-lg bg-[#ece0cf] animate-pulse" />
+      ))}
+    </div>
+  );
+}
+
+export function EmptyState({
+  icon,
+  title,
+  description,
+  actionLabel,
+  onAction,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <div className="es-surface p-8 md:p-12 flex flex-col items-center justify-center text-center gap-4">
+      <div className="w-12 h-12 rounded-xl bg-[#f4ebdd] border border-[#e3d3bd] flex items-center justify-center text-[#572b35]">
