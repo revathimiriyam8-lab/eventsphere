@@ -192,3 +192,99 @@ export function TasksModule({
 
   const toggleChecklistOnCard = async (task: Task, itemId: string) => {
     const nextChecklist = task.checklist.map((c) => (c.id === itemId ? { ...c, done: !c.done } : c));
+    try {
+      await apiFetch(`/api/tasks/${task.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ checklist: nextChecklist }),
+      });
+      await load();
+    } catch {
+      notify('error', 'Could not update checklist.');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await apiFetch(`/api/tasks/${deleteTarget.id}`, { method: 'DELETE' });
+      notify('success', `Deleted task ${deleteTarget.title}.`);
+      setDeleteTarget(null);
+      await load();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not delete task.');
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[#252322]">Task Management</h1>
+          <p className="body-6 text-[#6B5E52] mt-1">
+            Coordinate production checklists across Kanban columns or sorted task tables with overdue indicators.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 p-1 bg-[#ECE0CF] rounded-lg border border-[#E3D3BD]">
+            <button
+              type="button"
+              onClick={() => setViewMode('kanban')}
+              className={`px-3 py-1.5 rounded-md button-xsm flex items-center gap-1.5 ${
+                viewMode === 'kanban' ? 'bg-white text-[#252322]' : 'text-[#6B5E52]'
+              }`}
+            >
+              <Kanban size={14} />
+              Board
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`px-3 py-1.5 rounded-md button-xsm flex items-center gap-1.5 ${
+                viewMode === 'list' ? 'bg-white text-[#252322]' : 'text-[#6B5E52]'
+              }`}
+            >
+              <List size={14} />
+              List
+            </button>
+          </div>
+          <button type="button" className="btn-primary" onClick={() => openCreate('To do')}>
+            <Plus size={16} />
+            <span>New task</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="es-surface p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="relative md:col-span-2">
+          <MagnifyingGlass size={16} className="absolute left-3 top-3 text-[#6B5E52]" />
+          <input
+            type="search"
+            className="es-input pl-9"
+            placeholder="Search tasks or assignees"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <select
+          className="es-input"
+          value={eventFilter}
+          onChange={(e) => setEventFilter(e.target.value)}
+        >
+          <option value="All">All events</option>
+          {events.map((evt) => (
+            <option key={evt.id} value={evt.id}>
+              {evt.name}
+            </option>
+          ))}
+        </select>
+        <select
+          className="es-input"
+          value={priorityFilter}
+          onChange={(e) => setPriorityFilter(e.target.value as 'All' | TaskPriority)}
+        >
+          <option value="All">All priorities</option>
+          {PRIORITIES.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
