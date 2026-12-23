@@ -599,3 +599,103 @@ export function LandingPage({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {[
                 {
+                  step: 'Step 01',
+                  title: 'Create the event brief',
+                  detail:
+                    'Set venue capacity, estimated budget, cover imagery, schedule times, and category rules once inside Event Planner.',
+                },
+                {
+                  step: 'Step 02',
+                  title: 'Coordinate people and logistics',
+                  detail:
+                    'Import guests, assign seats safely, attach vendors, log partial payments, and track deadlines across Kanban or list views.',
+                },
+                {
+                  step: 'Step 03',
+                  title: 'Run the room and close the books',
+                  detail:
+                    'Check guests in at the door, print chronological run sheets, verify zero unpaid balances, and export PDF or CSV summaries.',
+                },
+              ].map((item) => (
+                <div key={item.step} className="es-surface p-6 flex flex-col gap-3">
+                  <p className="caption-3 text-[#A94D58]">{item.step}</p>
+                  <h3 className="title-1 text-[#252322]">{item.title}</h3>
+                  <p className="body-6 text-[#4B433D]">{item.detail}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </RevealSection>
+
+        {/* 7. Realistic product interface previews */}
+        <RevealSection className="py-20 px-6">
+          <div className="max-w-[1200px] mx-auto flex flex-col gap-10">
+            <div className="max-w-[680px]">
+              <h2 className="heading-3 text-[#252322]">Interface snapshots from the studio</h2>
+              <p className="body-3 text-[#4B433D] mt-3">
+                Designed with generous spacing, tabular numerals, and clear editorial hierarchy so
+                dense event schedules stay readable on laptops and phones.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Preview 1: Seating summary */}
+              <div className="es-surface p-6 flex flex-col gap-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="title-2 text-[#252322]">Table allocation</h3>
+                  <span className="caption-4 text-[#6B5E52] tabular-nums">Round · 8 seats</span>
+                </div>
+                <div className="es-divider" />
+                <div className="flex flex-col gap-2 caption-2">
+                  {[
+                    { name: 'Table 01 · Patron', seats: '3 / 8 occupied' },
+                    { name: 'Table 02 · Underwriters', seats: '1 / 10 occupied' },
+                    { name: 'Table 03 · Editorial', seats: '1 / 6 occupied' },
+                  ].map((t) => (
+                    <div
+                      key={t.name}
+                      className="flex items-center justify-between p-3 rounded-lg bg-[#FCF9F4] border border-[#ECE0CF]"
+                    >
+                      <span className="body-5 text-[#252322]">{t.name}</span>
+                      <span className="caption-4 text-[#6B5E52] tabular-nums">{t.seats}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Preview 2: Budget ledger */}
+              <div className="es-surface p-6 flex flex-col gap-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="title-2 text-[#252322]">Budget reconciliation</h3>
+                  <span className="caption-4 text-[#572B35] tabular-nums">Sample ledger</span>
+                </div>
+                <div className="es-divider" />
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between body-5">
+                    <span className="text-[#4B433D]">Catering & Beverage</span>
+                    <span className="text-[#252322] tabular-nums">$12,820.00 / $19,500.00</span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-[#ECE0CF] overflow-hidden">
+                    <div className="h-full bg-[#572B35]" style={{ width: '66%' }} />
+                  </div>
+                  <div className="flex items-center justify-between body-5 pt-2">
+                    <span className="text-[#4B433D]">Floral & Tableware</span>
+                    <span className="text-[#252322] tabular-nums">$7,405.00 / $8,400.00</span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-[#ECE0CF] overflow-hidden">
+                    <div className="h-full bg-[#A94D58]" style={{ width: '88%' }} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Preview 3: Agenda overlap check */}
+              <div className="es-surface p-6 flex flex-col gap-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="title-2 text-[#252322]">Schedule check</h3>
+                  <span className="caption-4 text-[#9C6B17]">Overlap detected</span>
+                </div>
+                <div className="es-divider" />
+                <div className="flex flex-col gap-2">
+                  <div className="p-3 rounded-lg bg-[#FCF9F4] border border-[#ECE0CF]">
+                    <p className="caption-4 text-[#6B5E52] tabular-nums">18:00 to 18:45</p>
+                    <p className="body-5 text-[#252322]">Doors Open & Coat Check</p>
