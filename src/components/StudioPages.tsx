@@ -279,3 +279,97 @@ export function SettingsPage({
           </Field>
           <Field label="Session timeout (hours)">
             <input
+              type="number"
+              min={1}
+              max={168}
+              className="es-input tabular-nums"
+              value={form.sessionTimeoutHours}
+              onChange={(e) =>
+                setForm({ ...form, sessionTimeoutHours: Number(e.target.value) })
+              }
+            />
+          </Field>
+        </div>
+
+        <div className="flex flex-col gap-2 pt-2">
+          <label className="flex items-center gap-2 body-6 text-[#252322]">
+            <input
+              type="checkbox"
+              checked={form.notificationsEnabled}
+              onChange={(e) => setForm({ ...form, notificationsEnabled: e.target.checked })}
+            />
+            Enable overdue task and payment alerts
+          </label>
+          <label className="flex items-center gap-2 body-6 text-[#252322]">
+            <input
+              type="checkbox"
+              checked={form.autoCheckInAlert}
+              onChange={(e) => setForm({ ...form, autoCheckInAlert: e.target.checked })}
+            />
+            Highlight newly checked in guests inside attendance reports
+          </label>
+        </div>
+
+        <div className="flex justify-end pt-2">
+          <button type="submit" className="btn-primary">
+            Save preferences
+          </button>
+        </div>
+      </form>
+
+      <div className="es-surface p-6 flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="title-1 text-[#252322]">Reset demonstration data</h2>
+            <p className="body-6 text-[#6B5E52] mt-1">
+              Restore events, guests, seating, vendors, budgets, expenses, schedules, and tasks inside
+              local JSON storage back to the curated sample dataset. Your user login remains intact.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn-secondary shrink-0"
+            onClick={() => setResetOpen(true)}
+          >
+            <ArrowCounterClockwise size={16} />
+            <span>Reset data</span>
+          </button>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={resetOpen}
+        title="Restore demonstration records"
+        description="Any custom events, guests, expenses, or tasks created during testing will be replaced with the original sample dataset."
+        confirmLabel="Restore sample data"
+        onConfirm={handleResetDemo}
+        onCancel={() => setResetOpen(false)}
+        loading={resetting}
+      />
+    </div>
+  );
+}
+
+export function NotificationsPage({
+  onNavigate,
+  onUnreadChange,
+  notify,
+}: {
+  onNavigate: (r: AppRoute) => void;
+  onUnreadChange: (count: number) => void;
+  notify: (tone: 'success' | 'error' | 'info', message: string) => void;
+}) {
+  const [items, setItems] = useState<NotificationItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await apiFetch<{ notifications: NotificationItem[] }>('/api/notifications');
+      setItems(res.notifications);
+      onUnreadChange(res.notifications.filter((n) => !n.dismissed).length);
+    } finally {
+      setLoading(false);
+    }
+  }, [onUnreadChange]);
+
