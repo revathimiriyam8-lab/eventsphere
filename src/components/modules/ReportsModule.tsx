@@ -308,3 +308,106 @@ export function ReportsModule({ settings }: { settings: AppSettings }) {
                       {data.attendanceData.map((_, i) => (
                         <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                       ))}
+                    </Pie>
+                    <Tooltip />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+
+          {/* Event Comparison Table */}
+          <div className="es-surface overflow-hidden">
+            <div className="p-5">
+              <h2 className="title-1 text-[#252322]">Event performance comparison</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-[#FCF9F4] caption-4 text-[#6B5E52]">
+                    <th className="py-3 px-4 font-semibold">Event</th>
+                    <th className="py-3 px-4 font-semibold">Date</th>
+                    <th className="py-3 px-4 font-semibold">Status</th>
+                    <th className="py-3 px-4 font-semibold text-right">Guests</th>
+                    <th className="py-3 px-4 font-semibold text-right">Planned</th>
+                    <th className="py-3 px-4 font-semibold text-right">Actual</th>
+                    <th className="py-3 px-4 font-semibold text-right">Utilization</th>
+                    <th className="py-3 px-4 font-semibold text-right">Tasks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.eventComparison.map((row) => (
+                    <tr key={row.id} style={{ boxShadow: 'inset 0 1px 0 #ECE0CF' }}>
+                      <td className="py-3 px-4 body-4 text-[#252322]">{row.name}</td>
+                      <td className="py-3 px-4 caption-2 text-[#4B433D] tabular-nums">
+                        {formatDateReadable(row.date, settings.dateFormat)}
+                      </td>
+                      <td className="py-3 px-4 caption-2 text-[#4B433D]">{row.status}</td>
+                      <td className="py-3 px-4 caption-2 text-[#252322] text-right tabular-nums">
+                        {row.checkedInGuests} / {row.registeredGuests}
+                      </td>
+                      <td className="py-3 px-4 caption-2 text-[#4B433D] text-right tabular-nums">
+                        {formatCurrency(row.plannedBudget, settings.currency)}
+                      </td>
+                      <td className="py-3 px-4 body-5 text-[#572B35] text-right tabular-nums">
+                        {formatCurrency(row.actualSpend, settings.currency)}
+                      </td>
+                      <td className="py-3 px-4 caption-2 text-[#252322] text-right tabular-nums">
+                        {row.utilization.toFixed(1)}%
+                      </td>
+                      <td className="py-3 px-4 caption-2 text-[#252322] text-right tabular-nums">
+                        {row.completedTasks} / {row.totalTasks}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Vendor Expense Report */}
+          <div className="es-surface overflow-hidden">
+            <div className="p-5">
+              <h2 className="title-1 text-[#252322]">Vendor expense & balance report</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-[#FCF9F4] caption-4 text-[#6B5E52]">
+                    <th className="py-3 px-4 font-semibold">Vendor</th>
+                    <th className="py-3 px-4 font-semibold">Category</th>
+                    <th className="py-3 px-4 font-semibold text-right">Contract</th>
+                    <th className="py-3 px-4 font-semibold text-right">Paid</th>
+                    <th className="py-3 px-4 font-semibold text-right">Balance</th>
+                    <th className="py-3 px-4 font-semibold text-right">Rating</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.vendorSpend.map((v) => (
+                    <tr key={v.id} style={{ boxShadow: 'inset 0 1px 0 #ECE0CF' }}>
+                      <td className="py-3 px-4 body-4 text-[#252322]">{v.name}</td>
+                      <td className="py-3 px-4 caption-2 text-[#4B433D]">{v.category}</td>
+                      <td className="py-3 px-4 caption-2 text-[#252322] text-right tabular-nums">
+                        {formatCurrency(v.contractAmount, settings.currency)}
+                      </td>
+                      <td className="py-3 px-4 caption-2 text-[#1e4d38] text-right tabular-nums">
+                        {formatCurrency(v.paidAmount, settings.currency)}
+                      </td>
+                      <td className="py-3 px-4 body-5 text-[#A94D58] text-right tabular-nums">
+                        {formatCurrency(v.balance, settings.currency)}
+                      </td>
+                      <td className="py-3 px-4 caption-2 text-[#252322] text-right tabular-nums">
+                        {v.rating.toFixed(1)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
