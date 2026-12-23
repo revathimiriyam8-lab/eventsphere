@@ -395,3 +395,102 @@ export function SeatingModule({
                                 ) : (
                                   table.guestIds.map((gid) => {
                                     const g = guestMap.get(gid);
+                                    if (!g) return null;
+                                    return (
+                                      <div
+                                        key={gid}
+                                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-[#ECE0CF]"
+                                      >
+                                        <span className="caption-2 text-[#252322] truncate">{g.name}</span>
+                                        <div className="flex items-center gap-1 shrink-0">
+                                          <select
+                                            className="caption-5 bg-transparent border border-[#E3D3BD] rounded px-1 py-0.5 text-[#4B433D]"
+                                            value=""
+                                            onClick={(e) => e.stopPropagation()}
+                                            onChange={(e) => moveGuest(gid, e.target.value)}
+                                            aria-label={`Move ${g.name} to another table`}
+                                          >
+                                            <option value="">Move...</option>
+                                            {data.tables
+                                              .filter((other) => other.id !== table.id)
+                                              .map((other) => (
+                                                <option key={other.id} value={other.id}>
+                                                  {other.name}
+                                                </option>
+                                              ))}
+                                          </select>
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              removeGuest(table.id, gid);
+                                            }}
+                                            className="p-1 text-[#771f29] hover:bg-[#FAECEE] rounded"
+                                            aria-label={`Unseat ${g.name}`}
+                                          >
+                                            <UserMinus size={14} />
+                                          </button>
+                                        </div>
+                                      </div>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+                );
+              })
+            )}
+          </div>
+
+          {/* Unassigned Guests Panel */}
+          <aside className="es-surface p-6 flex flex-col gap-4 h-fit sticky top-6">
+            <div>
+              <h2 className="title-1 text-[#252322]">Unassigned guests</h2>
+              <p className="caption-2 text-[#6B5E52] mt-0.5">
+                {activeTableId
+                  ? `Assigning to ${data.tables.find((t) => t.id === activeTableId)?.name ?? 'selected table'}`
+                  : 'Select a table on the chart first.'}
+              </p>
+            </div>
+            <div className="relative">
+              <MagnifyingGlass size={16} className="absolute left-3 top-3 text-[#6B5E52]" />
+              <input
+                type="search"
+                className="es-input pl-9"
+                placeholder="Search unassigned guests"
+                value={guestSearch}
+                onChange={(e) => setGuestSearch(e.target.value)}
+              />
+            </div>
+            <div className="es-divider" />
+            {filteredUnassigned.length === 0 ? (
+              <p className="body-6 text-[#6B5E52]">Every matching guest has been seated.</p>
+            ) : (
+              <div className="flex flex-col gap-2 max-h-[520px] overflow-y-auto pr-1">
+                {filteredUnassigned.map((g) => (
+                  <div
+                    key={g.id}
+                    className="p-3 rounded-lg bg-[#FCF9F4] border border-[#ECE0CF] flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="body-5 text-[#252322] truncate">{g.name}</p>
+                      <p className="caption-5 text-[#6B5E52] truncate">
+                        {g.category} · {g.rsvpStatus}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-secondary min-h-[34px] px-2.5 button-xsm shrink-0"
+                      onClick={() => assignGuest(g.id, activeTableId)}
+                      disabled={!activeTableId}
+                    >
+                      Assign
+                    </button>
+                  </div>
+                ))}
+              </div>
