@@ -320,3 +320,111 @@ export function EventsModule({
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
+        <select
+          className="es-input"
+          value={catFilter}
+          onChange={(e) => setCatFilter(e.target.value as 'All' | EventCategory)}
+          aria-label="Filter by category"
+        >
+          <option value="All">All categories</option>
+          {CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <select
+          className="es-input"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as 'All' | EventStatus)}
+          aria-label="Filter by status"
+        >
+          <option value="All">All statuses</option>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {error && <ErrorBanner message={error} onRetry={load} />}
+
+      {loading ? (
+        <div className="es-surface p-6">
+          <SkeletonRows rows={5} />
+        </div>
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={<CalendarBlank size={24} />}
+          title="No matching events"
+          description="Adjust your search filters or create a new event record to start coordinating guests, vendors, and budgets."
+          actionLabel="Create event"
+          onAction={openCreate}
+        />
+      ) : viewMode === 'list' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {filtered.map((evt) => (
+            <article key={evt.id} className="es-surface p-2 flex flex-col gap-3">
+              <div className="aspect-[16/9] w-full overflow-hidden rounded-lg">
+                <EventCoverImage src={evt.coverImage} alt={evt.name} />
+              </div>
+              <div className="px-3 pb-3 flex flex-col gap-3 flex-1 justify-between">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2 caption-4 text-[#6B5E52]">
+                    <span>
+                      {evt.category} · {evt.status}
+                    </span>
+                    <span className="tabular-nums">
+                      {formatDateReadable(evt.date, settings.dateFormat)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDetailEvent(evt)}
+                    className="text-left title-1 text-[#252322] hover:text-[#572B35] transition-colors"
+                  >
+                    {evt.name}
+                  </button>
+                  <p className="caption-2 text-[#4B433D]">{evt.venue}</p>
+                  <p className="caption-2 text-[#6B5E52] line-clamp-2">{evt.description}</p>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  <div className="es-divider" />
+                  <div className="grid grid-cols-3 gap-2 caption-4 tabular-nums">
+                    <div>
+                      <span className="text-[#6B5E52] block">Guests</span>
+                      <span className="text-[#252322]">
+                        {evt.guestCount} / {evt.maxCapacity}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#6B5E52] block">Budget</span>
+                      <span className="text-[#252322]">
+                        {formatCurrency(evt.estimatedBudget, settings.currency)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#6B5E52] block">Spend</span>
+                      <span className="text-[#572B35]">
+                        {formatCurrency(evt.actualSpend, settings.currency)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      className="btn-secondary min-h-[36px] button-xsm"
+                      onClick={() => setDetailEvent(evt)}
+                    >
+                      View
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary min-h-[36px] button-xsm"
+                      onClick={() => openEdit(evt)}
+                    >
+                      <PencilSimple size={14} />
+                      Edit
+                    </button>
