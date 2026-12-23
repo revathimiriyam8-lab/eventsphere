@@ -106,3 +106,110 @@ export function EventsModule({
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
+    try {
+      const res = await apiFetch<{ events: EnrichedEvent[] }>('/api/events');
+      setEvents(res.events);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load events.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return events.filter((e) => {
+      if (catFilter !== 'All' && e.category !== catFilter) return false;
+      if (statusFilter !== 'All' && e.status !== statusFilter) return false;
+      if (q && !`${e.name} ${e.venue} ${e.organizer} ${e.category}`.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [events, search, catFilter, statusFilter]);
+
+  const groupedByMonth = useMemo(() => {
+    const map = new Map<string, EnrichedEvent[]>();
+    for (const evt of filtered) {
+      const key = evt.date.slice(0, 7);
+      const list = map.get(key) ?? [];
+      list.push(evt);
+      map.set(key, list);
+    }
+    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [filtered]);
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm({ ...EMPTY_FORM, maxCapacity: settings.defaultEventCapacity });
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const openEdit = (evt: EnrichedEvent) => {
+    setEditing(evt);
+    setForm({
+      name: evt.name,
+      category: evt.category,
+      description: evt.description,
+      date: evt.date,
+      startTime: evt.startTime,
+      endTime: evt.endTime,
+      venue: evt.venue,
+      address: evt.address,
+      organizer: evt.organizer,
+      expectedGuests: evt.expectedGuests,
+      maxCapacity: evt.maxCapacity,
+      estimatedBudget: evt.estimatedBudget,
+      status: evt.status,
+      coverImage: evt.coverImage,
+    });
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const handleUploadCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await apiFetch<{ url: string }>('/api/uploads', { method: 'POST', body: fd });
+      setForm((prev) => ({ ...prev, coverImage: res.url }));
+      notify('success', 'Cover image uploaded locally.');
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Upload failed.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+    if (!form.name.trim()) {
+      setFormError('Event name is required.');
+      return;
+    }
+    if (Number(form.expectedGuests) > Number(form.maxCapacity)) {
+      setFormError('Expected guests cannot exceed maximum venue capacity.');
+      return;
+    }
+    if (Number(form.estimatedBudget) < 0) {
+      setFormError('Estimated budget cannot be negative.');
+      return;
+    }
+    setSaving(true);
+    try {
+      if (editing) {
+        await apiFetch(`/api/events/${editing.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(form),
+        });
+        notify('success', `Saved changes to ${form.name}.`);
+      } else {
