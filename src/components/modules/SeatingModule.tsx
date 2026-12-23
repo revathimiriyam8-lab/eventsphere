@@ -296,3 +296,102 @@ export function SeatingModule({
                 onAction={() => setAreaModal(true)}
               />
             ) : (
+              data.areas.map((area) => {
+                const areaTables = data.tables.filter((t) => t.areaId === area.id);
+                return (
+                  <section key={area.id} className="es-surface p-6 flex flex-col gap-4">
+                    <div>
+                      <h2 className="title-1 text-[#252322]">{area.name}</h2>
+                      {area.description && (
+                        <p className="caption-2 text-[#6B5E52] mt-0.5">{area.description}</p>
+                      )}
+                    </div>
+                    <div className="es-divider" />
+                    {areaTables.length === 0 ? (
+                      <p className="body-6 text-[#6B5E52]">No tables placed in this area yet.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {areaTables.map((table) => {
+                          const isSelected = table.id === activeTableId;
+                          const isFull = table.guestIds.length >= table.capacity;
+                          const seatRatio = table.capacity > 0 ? (table.guestIds.length / table.capacity) * 100 : 0;
+                          const radiusClass =
+                            table.shape === 'Round'
+                              ? 'rounded-full w-20 h-20'
+                              : table.shape === 'Oval'
+                              ? 'rounded-full w-28 h-16'
+                              : table.shape === 'Banquet'
+                              ? 'rounded-lg w-28 h-12'
+                              : 'rounded-lg w-24 h-16';
+
+                          return (
+                            <div
+                              key={table.id}
+                              onClick={() => setActiveTableId(table.id)}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') setActiveTableId(table.id);
+                              }}
+                              className={`p-4 rounded-xl border transition-colors cursor-pointer flex flex-col gap-3 ${
+                                isSelected
+                                  ? 'bg-[#FBF6F7] border-[#572B35]'
+                                  : 'bg-[#FCF9F4] border-[#ECE0CF] hover:border-[#D1BDA2]'
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <h3 className="title-3 text-[#252322]">{table.name}</h3>
+                                  <p className="caption-5 text-[#6B5E52] tabular-nums">
+                                    {table.shape} · {table.guestIds.length} / {table.capacity} seats{' '}
+                                    {isFull ? '· Full' : `· ${table.capacity - table.guestIds.length} open`}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDeleteTable(table.id);
+                                  }}
+                                  className="btn-ghost min-h-[32px] p-1.5 text-[#771f29]"
+                                  aria-label={`Delete ${table.name}`}
+                                >
+                                  <Trash size={14} />
+                                </button>
+                              </div>
+
+                              {/* Visual table diagram */}
+                              <div className="flex items-center justify-center py-3 bg-[#FFFFFF] rounded-lg border border-[#ECE0CF]">
+                                <div
+                                  className={`${radiusClass} border-2 flex flex-col items-center justify-center`}
+                                  style={{
+                                    borderColor: isFull ? '#A94D58' : '#572B35',
+                                    backgroundColor: isSelected ? '#F3E6E9' : '#F4EBDD',
+                                  }}
+                                >
+                                  <span className="caption-3 text-[#252322] tabular-nums">
+                                    {table.guestIds.length}/{table.capacity}
+                                  </span>
+                                  <span className="caption-5 text-[#6B5E52]">{table.shape}</span>
+                                </div>
+                              </div>
+
+                              <div className="w-full h-1.5 rounded-full bg-[#ECE0CF] overflow-hidden">
+                                <div
+                                  className="h-full"
+                                  style={{
+                                    width: `${Math.min(100, seatRatio)}%`,
+                                    backgroundColor: isFull ? '#A94D58' : '#572B35',
+                                  }}
+                                />
+                              </div>
+
+                              {/* Seated guests */}
+                              <div className="flex flex-col gap-1.5">
+                                {table.guestIds.length === 0 ? (
+                                  <p className="caption-5 text-[#6B5E52]">
+                                    No guests assigned. Click Assign from the right panel.
+                                  </p>
+                                ) : (
+                                  table.guestIds.map((gid) => {
+                                    const g = guestMap.get(gid);
