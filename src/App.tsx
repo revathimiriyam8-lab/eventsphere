@@ -193,3 +193,100 @@ export default function App() {
             onClick={() => navigate(user ? 'dashboard' : 'landing')}
           >
             {user ? 'Go to dashboard' : 'Back to home'}
+          </button>
+        </div>
+      </div>
+    );
+  } else if (user) {
+    let moduleContent: React.ReactNode = null;
+    switch (route) {
+      case 'dashboard':
+        moduleContent = (
+          <DashboardModule
+            settings={settings}
+            onNavigate={navigate}
+            onUnreadChange={setUnreadNotifications}
+          />
+        );
+        break;
+      case 'events':
+        moduleContent = <EventsModule settings={settings} notify={notify} />;
+        break;
+      case 'guests':
+        moduleContent = <GuestsModule notify={notify} />;
+        break;
+      case 'seating':
+        moduleContent = <SeatingModule notify={notify} />;
+        break;
+      case 'vendors':
+        moduleContent = <VendorsModule settings={settings} notify={notify} />;
+        break;
+      case 'budgets':
+        moduleContent = <BudgetsModule settings={settings} notify={notify} />;
+        break;
+      case 'schedules':
+        moduleContent = <SchedulesModule settings={settings} notify={notify} />;
+        break;
+      case 'tasks':
+        moduleContent = <TasksModule settings={settings} notify={notify} />;
+        break;
+      case 'reports':
+        moduleContent = <ReportsModule settings={settings} />;
+        break;
+      case 'profile':
+        moduleContent = (
+          <ProfilePage user={user} onUserUpdate={setUser} notify={notify} />
+        );
+        break;
+      case 'settings':
+        moduleContent = (
+          <SettingsPage
+            settings={settings}
+            onSettingsUpdate={setSettings}
+            notify={notify}
+          />
+        );
+        break;
+      case 'notifications':
+        moduleContent = (
+          <NotificationsPage
+            onNavigate={navigate}
+            onUnreadChange={setUnreadNotifications}
+            notify={notify}
+          />
+        );
+        break;
+      case 'activity':
+        moduleContent = <ActivityPage />;
+        break;
+      case 'help':
+        moduleContent = <HelpPage />;
+        break;
+    }
+
+    view = (
+      <AppShell
+        route={route}
+        user={user}
+        unreadNotifications={unreadNotifications}
+        studioName={settings.studioName}
+        onNavigate={navigate}
+        onLogout={handleLogout}
+      >
+        {moduleContent}
+      </AppShell>
+    );
+  } else {
+    view = <LandingPage isAuthenticated={false} onNavigate={navigate} />;
+  }
+
+  return (
+    <>
+      {view}
+      <ToastStack
+        toasts={toasts}
+        onDismiss={(id) => setToasts((prev) => prev.filter((item) => item.id !== id))}
+      />
+    </>
+  );
+}
