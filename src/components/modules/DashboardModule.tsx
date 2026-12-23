@@ -277,3 +277,96 @@ export function DashboardModule({
               </p>
               <p className="caption-5 text-[#6B5E52] tabular-nums">
                 {data.kpis.openTasks} open tasks · {data.kpis.overdueTasks} overdue
+              </p>
+            </div>
+          </div>
+
+          {/* Charts Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="es-surface p-6 lg:col-span-2 flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="title-1 text-[#252322]">Budget overview</h2>
+                  <p className="caption-2 text-[#6B5E52]">
+                    Estimated allocation versus recorded expenses by event.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => onNavigate('budgets')}
+                >
+                  <span>Details</span>
+                  <ArrowRight size={14} />
+                </button>
+              </div>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data.budgetByEvent} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#ECE0CF" />
+                    <XAxis dataKey="name" tick={{ fill: '#6B5E52', fontSize: 12 }} />
+                    <YAxis tick={{ fill: '#6B5E52', fontSize: 12 }} />
+                    <Tooltip
+                      formatter={(val) => formatCurrency(Number(val), settings.currency)}
+                      contentStyle={{
+                        backgroundColor: '#FFFFFF',
+                        borderColor: '#E3D3BD',
+                        borderRadius: '8px',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Bar dataKey="estimated" name="Estimated" fill="#E3D3BD" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="actual" name="Actual spend" fill="#572B35" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="es-surface p-6 flex flex-col gap-4">
+              <div>
+                <h2 className="title-1 text-[#252322]">RSVP summary</h2>
+                <p className="caption-2 text-[#6B5E52]">Response distribution across filtered events.</p>
+              </div>
+              <div className="h-48 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={rsvpChartData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={44}
+                      outerRadius={72}
+                      paddingAngle={2}
+                    >
+                      {rsvpChartData.map((_, i) => (
+                        <Cell key={i} fill={RSVP_COLORS[i % RSVP_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {rsvpChartData.map((row, i) => (
+                  <div key={row.name} className="flex items-center justify-between caption-2 px-2 py-1">
+                    <span className="flex items-center gap-2 text-[#4B433D]">
+                      <span
+                        className="w-2.5 h-2.5 rounded-sm inline-block shrink-0"
+                        style={{ backgroundColor: RSVP_COLORS[i] }}
+                      />
+                      {row.name}
+                    </span>
+                    <span className="body-4 text-[#252322] tabular-nums">{row.value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom operational triad */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Calendar / Upcoming events preview */}
+            <div className="es-surface p-6 flex flex-col gap-4">
+              <div className="flex items-center justify-between">
