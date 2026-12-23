@@ -98,3 +98,102 @@ export function SeatingModule({
     loadSeating();
   }, [loadSeating]);
 
+  const guestMap = useMemo(() => new Map((data?.guests ?? []).map((g) => [g.id, g])), [data]);
+
+  const filteredUnassigned = useMemo(() => {
+    const q = guestSearch.trim().toLowerCase();
+    return (data?.unassignedGuests ?? []).filter((g) =>
+      !q || `${g.name} ${g.category} ${g.dietaryPreferences}`.toLowerCase().includes(q)
+    );
+  }, [data, guestSearch]);
+
+  const totalSeats = (data?.tables ?? []).reduce((sum, t) => sum + t.capacity, 0);
+  const occupiedSeats = (data?.tables ?? []).reduce((sum, t) => sum + t.guestIds.length, 0);
+  const availableSeats = Math.max(0, totalSeats - occupiedSeats);
+
+  const handleAddArea = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiFetch('/api/seating/areas', {
+        method: 'POST',
+        body: JSON.stringify({ eventId: selectedEventId, name: areaName, description: areaDesc }),
+      });
+      setAreaName('');
+      setAreaDesc('');
+      setAreaModal(false);
+      notify('success', 'Created seating area.');
+      await loadSeating();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not create area.');
+    }
+  };
+
+  const handleAddTable = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiFetch('/api/seating/tables', {
+        method: 'POST',
+        body: JSON.stringify({ eventId: selectedEventId, ...tableForm }),
+      });
+      setTableForm((prev) => ({ ...prev, name: '', capacity: 8 }));
+      setTableModal(false);
+      notify('success', 'Added table to seating chart.');
+      await loadSeating();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not add table.');
+    }
+  };
+
+  const handleDeleteTable = async (tableId: string) => {
+    try {
+      await apiFetch(`/api/seating/tables/${tableId}`, { method: 'DELETE' });
+      notify('success', 'Removed table from chart.');
+      await loadSeating();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not remove table.');
+    }
+  };
+
+  const assignGuest = async (guestId: string, tableId: string) => {
+    if (!tableId) {
+      notify('info', 'Select a table first to seat this guest.');
+      return;
+    }
+    try {
+      await apiFetch('/api/seating/assign', {
+        method: 'POST',
+        body: JSON.stringify({ tableId, guestId }),
+      });
+      notify('success', 'Guest assigned to table.');
+      await loadSeating();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not assign guest.');
+    }
+  };
+
+  const moveGuest = async (guestId: string, toTableId: string) => {
+    if (!toTableId) return;
+    try {
+      await apiFetch('/api/seating/move', {
+        method: 'POST',
+        body: JSON.stringify({ guestId, toTableId }),
+      });
+      notify('success', 'Moved guest to selected table.');
+      await loadSeating();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not move guest.');
+    }
+  };
+
+  const removeGuest = async (tableId: string, guestId: string) => {
+    try {
+      await apiFetch('/api/seating/remove', {
+        method: 'POST',
+        body: JSON.stringify({ tableId, guestId }),
+      });
+      notify('success', 'Removed guest assignment.');
+      await loadSeating();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not unseat guest.');
+    }
+  };
