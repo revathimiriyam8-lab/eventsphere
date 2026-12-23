@@ -494,3 +494,102 @@ export function GuestsModule({
                 >
                   Previous
                 </button>
+                <button
+                  type="button"
+                  className="btn-secondary min-h-[34px] button-xsm"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Add / Edit Guest Modal */}
+      <Modal
+        open={modalOpen}
+        title={editing ? 'Edit guest record' : 'Add guest'}
+        onClose={() => setModalOpen(false)}
+      >
+        <form onSubmit={handleSave} className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Field label="Event" required>
+              <select
+                className="es-input"
+                value={form.eventId}
+                onChange={(e) => setForm({ ...form, eventId: e.target.value })}
+              >
+                {events.map((evt) => (
+                  <option key={evt.id} value={evt.id}>
+                    {evt.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Full name" required>
+              <input
+                type="text"
+                className="es-input"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </Field>
+            <Field label="Email">
+              <input
+                type="email"
+                className="es-input"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
+            </Field>
+            <Field label="Phone">
+              <input
+                type="text"
+                className="es-input"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              />
+            </Field>
+            <Field label="Organization">
+              <input
+                type="text"
+                className="es-input"
+                value={form.company}
+                onChange={(e) => setForm({ ...form, company: e.target.value })}
+              />
+            </Field>
+            <Field label="Guest category">
+              <select
+                className="es-input"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value as GuestCategory })}
+              >
+                {GUEST_CATS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Invitation status">
+              <select
+                className="es-input"
+                value={form.invitationStatus}
+                onChange={(e) =>
+                  setForm({ ...form, invitationStatus: e.target.value as InvitationStatus })
+                }
+              >
+                {INVITE_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="RSVP status">
+              <select
+                className="es-input"
+                value={form.rsvpStatus}
