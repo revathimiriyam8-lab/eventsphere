@@ -210,3 +210,108 @@ export function AppShell({
       <div className="flex flex-col gap-3 px-1">
         <div className="flex items-center gap-3 min-w-0 px-1">
           <div className="w-9 h-9 rounded-lg bg-[#572B35] text-[#F4EBDD] flex items-center justify-center title-4 shrink-0">
+            {user.name
+              .split(' ')
+              .map((w) => w[0])
+              .slice(0, 2)
+              .join('')
+              .toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="body-4 text-[#252322] truncate">{user.name}</p>
+            <p className="caption-5 text-[#6B5E52] truncate">{user.role || studioName}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="btn-secondary w-full justify-center"
+        >
+          <SignOut size={16} />
+          <span>Sign out</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#F4EBDD] text-[#252322] flex">
+      <a href="#workspace-main" className="skip-link">
+        Skip to content
+      </a>
+
+      {/* Desktop persistent sidebar */}
+      <aside className="hidden lg:block w-64 shrink-0 p-4 sticky top-0 h-screen no-print">
+        {SidebarContent}
+      </aside>
+
+      {/* Mobile full height drawer */}
+      {drawerOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex no-print"
+          style={{ backgroundColor: 'rgba(37, 35, 34, 0.42)', backdropFilter: 'blur(4px)' }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDrawerOpen(false);
+          }}
+        >
+          <div className="w-72 max-w-[85vw] h-full p-3">{SidebarContent}</div>
+        </div>
+      )}
+
+      {/* Main viewport */}
+      <div className="flex-1 min-w-0 flex flex-col p-4 lg:pl-0 gap-4">
+        <header className="es-surface px-4 py-3 flex items-center justify-between gap-4 no-print">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="lg:hidden btn-secondary min-h-[40px] px-2.5"
+              aria-label="Open navigation menu"
+            >
+              <List size={18} />
+            </button>
+            <div className="min-w-0">
+              <nav aria-label="Breadcrumb" className="flex items-center gap-2 caption-4 text-[#6B5E52]">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('dashboard')}
+                  className="hover:text-[#572B35] whitespace-nowrap"
+                >
+                  {studioName}
+                </button>
+                <span aria-hidden="true">/</span>
+                <span className="text-[#252322] truncate">{ROUTE_TITLES[route]}</span>
+              </nav>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('notifications')}
+              className="btn-secondary min-h-[40px] px-3 relative"
+              aria-label="Open notifications"
+            >
+              <Bell size={18} />
+              <span className="hidden sm:inline">Alerts</span>
+              {unreadNotifications > 0 && (
+                <span className="caption-3 text-[#A94D58] tabular-nums">{unreadNotifications}</span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('events')}
+              className="btn-primary min-h-[40px]"
+            >
+              <span>New event</span>
+            </button>
+          </div>
+        </header>
+
+        <main id="workspace-main" className="flex-1 min-w-0 pb-8 print-full">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
