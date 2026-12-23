@@ -205,3 +205,106 @@ export function SchedulesModule({
             <span>Add session</span>
           </button>
         </div>
+      </div>
+
+      {/* Print header */}
+      {currentEvent && (
+        <div className="hidden print:block pb-4">
+          <h1 className="heading-4 text-[#252322]">{currentEvent.name} — Program Agenda</h1>
+          <p className="caption-2 text-[#6B5E52]">
+            {formatDateReadable(currentEvent.date, settings.dateFormat)} · {currentEvent.venue}
+          </p>
+        </div>
+      )}
+
+      {overlapCount > 0 && (
+        <div
+          className="rounded-xl p-4 border flex items-center gap-3"
+          style={{ backgroundColor: 'var(--surface-warning-subtle)', borderColor: 'var(--border-warning)' }}
+          role="alert"
+        >
+          <WarningCircle size={20} className="text-[#78500d] shrink-0" />
+          <p className="body-6 text-[#78500d]">
+            Overlap warning: {overlapCount} sessions share overlapping time windows on this agenda. Adjust start or end times to resolve conflicts.
+          </p>
+        </div>
+      )}
+
+      {error && <ErrorBanner message={error} onRetry={loadSchedules} />}
+
+      {loading ? (
+        <div className="es-surface p-6">
+          <SkeletonRows rows={5} />
+        </div>
+      ) : sessions.length === 0 ? (
+        <EmptyState
+          icon={<Clock size={24} />}
+          title="No sessions scheduled"
+          description="Add keynote talks, doors open windows, musical interludes, or dinner service blocks."
+          actionLabel="Add session"
+          onAction={openCreate}
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {sessions.map((s, idx) => {
+            const conflicts = overlaps[s.id] ?? [];
+            const hasConflict = conflicts.length > 0;
+            return (
+              <article
+                key={s.id}
+                className="es-surface p-5 flex flex-col md:flex-row md:items-start justify-between gap-4"
+                style={{
+                  borderColor: hasConflict ? 'var(--border-warning)' : 'var(--border-primary)',
+                  backgroundColor: hasConflict ? 'var(--surface-warning-subtle)' : '#FFFFFF',
+                }}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-start gap-4 flex-1 min-w-0">
+                  <div className="sm:w-40 shrink-0 tabular-nums">
+                    <p className="body-4 text-[#572B35]">
+                      {formatTime12h(s.startTime)} to {formatTime12h(s.endTime)}
+                    </p>
+                    <p className="caption-5 text-[#6B5E52] mt-0.5">
+                      {formatDateReadable(s.date, settings.dateFormat)}
+                    </p>
+                  </div>
+
+                  <div className="flex-1 min-w-0 flex flex-col gap-1">
+                    <h2 className="title-2 text-[#252322]">{s.title}</h2>
+                    <p className="caption-2 text-[#4B433D]">
+                      {s.speaker || 'Team'} · {s.location || 'Main venue'}
+                    </p>
+                    {s.description && <p className="body-6 text-[#6B5E52] mt-1">{s.description}</p>}
+                    {hasConflict && (
+                      <p className="caption-4 text-[#78500d] mt-1">
+                        Overlaps with: {conflicts.join(', ')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0 no-print">
+                  <button
+                    type="button"
+                    className="btn-ghost min-h-[34px] px-2"
+                    disabled={idx === 0}
+                    onClick={() => handleMove(idx, -1)}
+                    aria-label="Move session earlier"
+                  >
+                    <ArrowUp size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost min-h-[34px] px-2"
+                    disabled={idx === sessions.length - 1}
+                    onClick={() => handleMove(idx, 1)}
+                    aria-label="Move session later"
+                  >
+                    <ArrowDown size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost min-h-[34px] px-2"
+                    onClick={() => openEdit(s)}
+                    aria-label={`Edit ${s.title}`}
+                  >
+                    <PencilSimple size={15} />
