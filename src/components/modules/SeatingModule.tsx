@@ -197,3 +197,102 @@ export function SeatingModule({
       notify('error', err instanceof Error ? err.message : 'Could not unseat guest.');
     }
   };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <h1 className="heading-4 text-[#252322]">Seating Planner</h1>
+          <p className="body-6 text-[#6B5E52] mt-1">
+            Organize room areas, interactive table shapes, and guest seat assignments with capacity safeguards.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            className="es-input w-auto min-w-[220px]"
+            value={selectedEventId}
+            onChange={(e) => setSelectedEventId(e.target.value)}
+            aria-label="Select event"
+          >
+            {events.map((evt) => (
+              <option key={evt.id} value={evt.id}>
+                {evt.name}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="btn-secondary" onClick={() => setAreaModal(true)}>
+            <Plus size={16} />
+            <span>Add area</span>
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => {
+              if (!data?.areas.length) {
+                notify('info', 'Create a seating area before adding tables.');
+                setAreaModal(true);
+                return;
+              }
+              setTableForm((prev) => ({ ...prev, areaId: prev.areaId || data.areas[0].id }));
+              setTableModal(true);
+            }}
+          >
+            <Plus size={16} />
+            <span>Add table</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Capacity Metrics */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="es-surface p-4">
+          <p className="caption-4 text-[#6B5E52]">Total seats</p>
+          <p className="heading-4 text-[#252322] tabular-nums mt-1">{totalSeats}</p>
+        </div>
+        <div className="es-surface p-4">
+          <p className="caption-4 text-[#6B5E52]">Seated guests</p>
+          <p className="heading-4 text-[#572B35] tabular-nums mt-1">{occupiedSeats}</p>
+        </div>
+        <div className="es-surface p-4">
+          <p className="caption-4 text-[#6B5E52]">Available seats</p>
+          <p className="heading-4 text-[#2d6a4f] tabular-nums mt-1">{availableSeats}</p>
+        </div>
+        <div className="es-surface p-4">
+          <p className="caption-4 text-[#6B5E52]">Unassigned guests</p>
+          <p className="heading-4 text-[#A94D58] tabular-nums mt-1">
+            {data?.unassignedGuests.length ?? 0}
+          </p>
+        </div>
+      </div>
+
+      {data && data.duplicateGuestIds.length > 0 && (
+        <div
+          className="rounded-xl p-4 border flex items-center gap-3"
+          style={{ backgroundColor: 'var(--surface-warning-subtle)', borderColor: 'var(--border-warning)' }}
+        >
+          <WarningCircle size={20} className="text-[#78500d]" />
+          <p className="body-6 text-[#78500d]">
+            Duplicate seating detected for {data.duplicateGuestIds.length} guest record(s). Move or unseat duplicate entries.
+          </p>
+        </div>
+      )}
+
+      {error && <ErrorBanner message={error} onRetry={loadSeating} />}
+
+      {loading || !data ? (
+        <div className="es-surface p-6">
+          <SkeletonRows rows={6} />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          {/* Interactive Visual Floor Chart */}
+          <div className="xl:col-span-2 flex flex-col gap-6">
+            {data.areas.length === 0 ? (
+              <EmptyState
+                icon={<GridFour size={24} />}
+                title="No seating areas configured"
+                description="Create a room area such as Main Hall or Terrace, then place round, oval, or banquet tables."
+                actionLabel="Add area"
+                onAction={() => setAreaModal(true)}
+              />
+            ) : (
