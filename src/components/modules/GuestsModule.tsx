@@ -98,3 +98,102 @@ export function GuestsModule({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load guest directory.');
     } finally {
+      setLoading(false);
+    }
+  }, [eventFilter, importEventId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return guests.filter((g) => {
+      if (rsvpFilter !== 'All' && g.rsvpStatus !== rsvpFilter) return false;
+      if (attendanceFilter !== 'All' && g.attendanceStatus !== attendanceFilter) return false;
+      if (q && !`${g.name} ${g.email} ${g.company} ${g.dietaryPreferences}`.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [guests, rsvpFilter, attendanceFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
+
+  const eventNameMap = useMemo(() => new Map(events.map((e) => [e.id, e.name])), [events]);
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm({
+      eventId: eventFilter !== 'All' ? eventFilter : (events[0]?.id ?? ''),
+      name: '',
+      email: '',
+      phone: '',
+      company: '',
+      category: 'General',
+      invitationStatus: 'Not sent',
+      rsvpStatus: 'Pending',
+      plusOne: false,
+      plusOneName: '',
+      dietaryPreferences: 'None',
+      specialRequirements: '',
+      attendanceStatus: 'Not checked in',
+      notes: '',
+    });
+    setModalOpen(true);
+  };
+
+  const openEdit = (g: EnrichedGuest) => {
+    setEditing(g);
+    setForm({
+      eventId: g.eventId,
+      name: g.name,
+      email: g.email,
+      phone: g.phone,
+      company: g.company,
+      category: g.category,
+      invitationStatus: g.invitationStatus,
+      rsvpStatus: g.rsvpStatus,
+      plusOne: g.plusOne,
+      plusOneName: g.plusOneName,
+      dietaryPreferences: g.dietaryPreferences,
+      specialRequirements: g.specialRequirements,
+      attendanceStatus: g.attendanceStatus,
+      notes: g.notes,
+    });
+    setModalOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.eventId) {
+      notify('error', 'Guest name and event selection are required.');
+      return;
+    }
+    setSaving(true);
+    try {
+      if (editing) {
+        await apiFetch(`/api/guests/${editing.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(form),
+        });
+        notify('success', `Updated guest record for ${form.name}.`);
+      } else {
+        await apiFetch('/api/guests', {
+          method: 'POST',
+          body: JSON.stringify(form),
+        });
+        notify('success', `Added ${form.name} to guest directory.`);
+      }
+      setModalOpen(false);
+      await load();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Unable to save guest.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleCheckIn = async (g: EnrichedGuest) => {
+    const next: AttendanceStatus = g.attendanceStatus === 'Checked in' ? 'Not checked in' : 'Checked in';
