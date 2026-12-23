@@ -467,3 +467,96 @@ export function NotificationsPage({
 }
 
 export function ActivityPage() {
+  const [activities, setActivities] = useState<ActivityLog[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    apiFetch<{ activities: ActivityLog[] }>('/api/activities')
+      .then((res) => setActivities(res.activities))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-6 max-w-4xl">
+      <div>
+        <h1 className="heading-4 text-[#252322]">Activity History</h1>
+        <p className="body-6 text-[#6B5E52] mt-1">
+          Audit log of recent changes persisted inside data/activities.json.
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="es-surface p-6">
+          <SkeletonRows rows={6} />
+        </div>
+      ) : activities.length === 0 ? (
+        <EmptyState
+          icon={<ClockCounterClockwise size={24} />}
+          title="No activity logged"
+          description="Changes across events, guests, vendors, and tasks will appear here chronologically."
+        />
+      ) : (
+        <div className="es-surface p-6 flex flex-col gap-4">
+          {activities.map((a, idx) => (
+            <div key={a.id} className="flex flex-col gap-3">
+              {idx > 0 && <div className="es-divider" />}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <p className="body-4 text-[#252322]">{a.action}</p>
+                  <p className="caption-2 text-[#4B433D] mt-0.5">{a.detail}</p>
+                </div>
+                <p className="caption-5 text-[#6B5E52] tabular-nums shrink-0">
+                  {a.module} · {a.actor} · {a.createdAt.replace('T', ' ').slice(0, 16)}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function HelpPage() {
+  const sections = [
+    {
+      title: 'Local JSON Persistence',
+      body: 'EventSphere writes all records into readable files inside the data/ directory using atomic temporary file swaps and per file write locks. If any JSON file becomes corrupted, it is automatically backed up and safely regenerated.',
+    },
+    {
+      title: 'Cross Module Integration',
+      body: 'All nine modules reference the same event IDs. Deleting an event cascades cleanly across guests, seating tables, budgets, expenses, schedules, and tasks. Recording a vendor payment automatically writes a synchronized expense row inside Budget Management.',
+    },
+    {
+      title: 'Financial Precision & Validation',
+      body: 'Every currency total uses exact integer cent arithmetic to eliminate floating point drift. Negative budgets, zero value expenses, and over capacity table assignments are blocked at both interface and server layers.',
+    },
+    {
+      title: 'Demonstration Authentication Notice',
+      body: 'Studio registration and login use salted scrypt password hashing with HttpOnly session cookies. It is engineered strictly as local demonstration functionality and is not intended for public multi tenant production deployment.',
+    },
+    {
+      title: 'Printing & Exporting Data',
+      body: 'Use Print list in Guests, Print agenda in Schedule, or Export CSV and Export PDF inside Reports & Analytics for offline distribution packets.',
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-6 max-w-4xl">
+      <div>
+        <h1 className="heading-4 text-[#252322]">Help & Documentation</h1>
+        <p className="body-6 text-[#6B5E52] mt-1">
+          Reference guide for EventSphere workflows, data persistence, and local exports.
+        </p>
+      </div>
+      <div className="flex flex-col gap-4">
+        {sections.map((s) => (
+          <section key={s.title} className="es-surface p-6 flex flex-col gap-2">
+            <h2 className="title-1 text-[#252322]">{s.title}</h2>
+            <p className="body-6 text-[#4B433D]">{s.body}</p>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
