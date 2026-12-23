@@ -385,3 +385,99 @@ export function TasksModule({
                                 />
                                 <span className={chk.done ? 'line-through text-[#8F7B65]' : ''}>
                                   {chk.text}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                        <select
+                          className="es-input min-h-[34px] caption-5 mt-1"
+                          value={t.status}
+                          onChange={(e) => quickStatus(t, e.target.value as TaskStatus)}
+                          aria-label={`Move ${t.title} status`}
+                        >
+                          {STATUSES.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      </article>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    className="btn-ghost w-full min-h-[34px] button-xsm"
+                    onClick={() => openCreate(colStatus)}
+                  >
+                    <Plus size={14} />
+                    <span>Add task</span>
+                  </button>
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="es-surface overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-[#FCF9F4] caption-4 text-[#6B5E52]">
+                  <th className="py-3 px-4 font-semibold">Task</th>
+                  <th className="py-3 px-4 font-semibold">Event</th>
+                  <th className="py-3 px-4 font-semibold">Assignee</th>
+                  <th className="py-3 px-4 font-semibold">Priority</th>
+                  <th className="py-3 px-4 font-semibold">Due date</th>
+                  <th className="py-3 px-4 font-semibold">Status</th>
+                  <th className="py-3 px-4 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((t) => {
+                  const isOverdue = Boolean(t.status !== 'Completed' && t.dueDate && t.dueDate < today);
+                  return (
+                    <tr
+                      key={t.id}
+                      className="hover:bg-[#FCF9F4]"
+                      style={{ boxShadow: 'inset 0 1px 0 #ECE0CF' }}
+                    >
+                      <td className="py-3 px-4">
+                        <p className="body-4 text-[#252322]">{t.title}</p>
+                        {t.checklist.length > 0 && (
+                          <p className="caption-5 text-[#6B5E52] tabular-nums">
+                            {t.checklist.filter((c) => c.done).length}/{t.checklist.length} steps done
+                          </p>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 caption-2 text-[#4B433D]">
+                        {eventNameMap.get(t.eventId) ?? 'General'}
+                      </td>
+                      <td className="py-3 px-4 caption-2 text-[#4B433D]">{t.assignee}</td>
+                      <td className="py-3 px-4 caption-4 text-[#252322]">{t.priority}</td>
+                      <td
+                        className={`py-3 px-4 caption-2 tabular-nums ${
+                          isOverdue ? 'text-[#771f29] font-semibold' : 'text-[#4B433D]'
+                        }`}
+                      >
+                        {t.dueDate ? formatDateReadable(t.dueDate, settings.dateFormat) : 'No deadline'}
+                        {isOverdue ? ' (Overdue)' : ''}
+                      </td>
+                      <td className="py-3 px-4">
+                        <select
+                          className="es-input min-h-[34px] caption-5 w-auto"
+                          value={t.status}
+                          onChange={(e) => quickStatus(t, e.target.value as TaskStatus)}
+                        >
+                          {STATUSES.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(t)}
+                          className="btn-ghost min-h-[34px] px-2"
