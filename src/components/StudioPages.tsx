@@ -373,3 +373,97 @@ export function NotificationsPage({
     }
   }, [onUnreadChange]);
 
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const dismiss = async (id: string) => {
+    await apiFetch(`/api/notifications/${id}/dismiss`, { method: 'POST' });
+    notify('info', 'Notification marked as read.');
+    await load();
+  };
+
+  const active = items.filter((n) => !n.dismissed);
+
+  return (
+    <div className="flex flex-col gap-6 max-w-4xl">
+      <div>
+        <h1 className="heading-4 text-[#252322]">Notification Center</h1>
+        <p className="body-6 text-[#6B5E52] mt-1">
+          Live operational alerts derived from overdue tasks, unpaid balances, schedule overlaps, and upcoming events.
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="es-surface p-6">
+          <SkeletonRows rows={4} />
+        </div>
+      ) : active.length === 0 ? (
+        <EmptyState
+          icon={<Bell size={24} />}
+          title="All caught up"
+          description="No active overdue tasks, schedule overlaps, or urgent payment reminders require attention."
+        />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {active.map((n) => {
+            const target = n.targetPath.replace('/', '') as AppRoute;
+            return (
+              <div
+                key={n.id}
+                className="es-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{
+                  borderColor:
+                    n.severity === 'danger'
+                      ? 'var(--border-error)'
+                      : n.severity === 'warning'
+                      ? 'var(--border-warning)'
+                      : 'var(--border-primary)',
+                }}
+              >
+                <div className="flex items-start gap-3">
+                  {n.severity === 'info' ? (
+                    <Info size={20} className="text-[#572B35] shrink-0 mt-0.5" />
+                  ) : (
+                    <WarningCircle
+                      size={20}
+                      className={`shrink-0 mt-0.5 ${
+                        n.severity === 'danger' ? 'text-[#771f29]' : 'text-[#78500d]'
+                      }`}
+                    />
+                  )}
+                  <div>
+                    <p className="body-4 text-[#252322]">{n.title}</p>
+                    <p className="caption-2 text-[#4B433D] mt-0.5">{n.detail}</p>
+                    <p className="caption-5 text-[#8F7B65] mt-1 tabular-nums">
+                      {n.category} · {n.date}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    className="btn-secondary min-h-[34px] button-xsm"
+                    onClick={() => onNavigate(target)}
+                  >
+                    Open
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost min-h-[34px] button-xsm"
+                    onClick={() => dismiss(n.id)}
+                  >
+                    <Check size={14} />
+                    <span>Dismiss</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ActivityPage() {
