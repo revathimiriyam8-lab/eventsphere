@@ -428,3 +428,110 @@ export function EventsModule({
                       <PencilSimple size={14} />
                       Edit
                     </button>
+                    <button
+                      type="button"
+                      className="btn-ghost min-h-[36px] button-xsm"
+                      onClick={() => handleDuplicate(evt)}
+                      title="Duplicate event"
+                    >
+                      <Copy size={14} />
+                      Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-ghost min-h-[36px] button-xsm"
+                      onClick={() => handleArchive(evt)}
+                    >
+                      <Archive size={14} />
+                      {evt.status === 'Archived' ? 'Restore' : 'Archive'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-ghost min-h-[36px] button-xsm text-[#771f29] ml-auto"
+                      onClick={() => setDeleteTarget(evt)}
+                      aria-label={`Delete ${evt.name}`}
+                    >
+                      <Trash size={14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-6">
+          {groupedByMonth.map(([monthKey, monthEvents]) => (
+            <div key={monthKey} className="es-surface p-6 flex flex-col gap-4">
+              <h2 className="title-1 text-[#572B35] tabular-nums">{monthKey}</h2>
+              <div className="es-divider" />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {monthEvents.map((evt) => (
+                  <button
+                    key={evt.id}
+                    type="button"
+                    onClick={() => setDetailEvent(evt)}
+                    className="text-left p-4 rounded-xl bg-[#FCF9F4] border border-[#ECE0CF] hover:border-[#572B35] transition-colors flex flex-col gap-2"
+                  >
+                    <p className="caption-3 text-[#A94D58] tabular-nums">
+                      {formatDateReadable(evt.date, settings.dateFormat)} · {formatTime12h(evt.startTime)}
+                    </p>
+                    <p className="title-3 text-[#252322]">{evt.name}</p>
+                    <p className="caption-5 text-[#6B5E52]">
+                      {evt.category} · {evt.status} · {evt.venue}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Create / Edit Modal */}
+      <Modal
+        open={modalOpen}
+        title={editing ? 'Edit event' : 'Create new event'}
+        subtitle="All nine studio modules reference this shared event profile."
+        onClose={() => setModalOpen(false)}
+      >
+        <form onSubmit={handleSave} className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Field label="Event name" required>
+              <input
+                type="text"
+                className="es-input"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="Autumn Design Dinner"
+              />
+            </Field>
+            <Field label="Category" required>
+              <select
+                className="es-input"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value as EventCategory })}
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Event date" required>
+              <input
+                type="date"
+                className="es-input"
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
+              />
+            </Field>
+            <Field label="Status">
+              <select
+                className="es-input"
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value as EventStatus })}
+              >
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>
