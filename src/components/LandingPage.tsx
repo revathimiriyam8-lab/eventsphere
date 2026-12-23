@@ -499,3 +499,103 @@ export function LandingPage({
               </div>
               <div className="es-surface p-6 flex flex-col gap-3">
                 <CurrencyDollar size={24} className="text-[#572B35]" />
+                <h2 className="title-1 text-[#252322]">Exact financial ledger</h2>
+                <p className="body-6 text-[#4B433D]">
+                  Track allocations, deposits, and remaining vendor balances using integer cent math
+                  so every invoice and summary report balances to the penny.
+                </p>
+              </div>
+            </div>
+          </div>
+        </RevealSection>
+
+        {/* 3. Mandatory Tagline Reveal Section (B11) */}
+        <TaglineReveal />
+
+        {/* 4. Problem and solution */}
+        <RevealSection className="py-16 px-6">
+          <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            <div className="es-surface p-8 flex flex-col justify-between gap-6 bg-[#FCF9F4]">
+              <div className="flex flex-col gap-3">
+                <p className="caption-3 text-[#A94D58]">The usual friction</p>
+                <h2 className="heading-4 text-[#252322]">
+                  Scattered tabs break down right before doors open
+                </h2>
+                <p className="body-3 text-[#4B433D]">
+                  Guest replies sit in email threads, table counts live in a separate slide deck,
+                  vendor deposits vanish inside spreadsheets, and agenda edits never reach the stage crew.
+                </p>
+              </div>
+              <ul className="flex flex-col gap-3 body-6 text-[#4B433D]">
+                <li>Duplicate guest assignments discovered on event morning</li>
+                <li>Overlooked supplier balances and outdated budget sheets</li>
+                <li>Overlapping stage sessions hidden across disconnected documents</li>
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-[#572B35] bg-[#572B35] text-[#F4EBDD] p-8 flex flex-col justify-between gap-6">
+              <div className="flex flex-col gap-3">
+                <p className="caption-3 text-[#ECC3C8]">The EventSphere approach</p>
+                <h2 className="heading-4 text-[#FFFFFF]">
+                  Nine focused tools wired to one shared event record
+                </h2>
+                <p className="body-3 text-[#F4EBDD]">
+                  Change a guest status, pay a floral deposit, or reorder a keynote slot once. Every
+                  summary card, printable sheet, CSV export, and PDF report reflects the update immediately.
+                </p>
+              </div>
+              <ul className="flex flex-col gap-3 body-6 text-[#F4EBDD]">
+                <li>Automatic duplicate and capacity checks during seating</li>
+                <li>Vendor payment history synced directly into budget expenses</li>
+                <li>Live overlap alerts inside every chronological event agenda</li>
+              </ul>
+            </div>
+          </div>
+        </RevealSection>
+
+        {/* 5. Nine feature showcase (asymmetric bento grid) */}
+        <RevealSection id="features" className="py-20 px-6">
+          <div className="max-w-[1200px] mx-auto flex flex-col gap-10">
+            <div className="max-w-[680px]">
+              <h2 className="heading-3 text-[#252322]">Nine integrated modules built for calm execution</h2>
+              <p className="body-3 text-[#4B433D] mt-3">
+                Move from initial event brief through guest check in and post event accounting inside
+                one consistent workspace.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {FEATURES.map((feat) => {
+                const Icon = feat.icon;
+                return (
+                  <article
+                    key={feat.num}
+                    className={`es-surface p-6 flex flex-col justify-between gap-6 ${feat.span}`}
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <span className="title-4 text-[#A94D58] tabular-nums">{feat.num}</span>
+                      <Icon size={22} className="text-[#572B35] shrink-0" />
+                    </div>
+                    <div>
+                      <h3 className="title-1 text-[#252322]">{feat.title}</h3>
+                      <p className="body-6 text-[#4B433D] mt-2">{feat.body}</p>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </RevealSection>
+
+        {/* 6. How EventSphere works (3 steps) */}
+        <RevealSection id="process" className="py-20 px-6">
+          <div className="max-w-[1200px] mx-auto flex flex-col gap-10">
+            <div className="max-w-[680px]">
+              <h2 className="heading-3 text-[#252322]">How EventSphere works</h2>
+              <p className="body-3 text-[#4B433D] mt-3">
+                Three deliberate steps take a gathering from concept to reconciled closeout.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                {
