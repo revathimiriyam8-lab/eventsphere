@@ -296,3 +296,102 @@ export function GuestsModule({
       {/* Filter Bar */}
       <div className="es-surface p-4 grid grid-cols-1 md:grid-cols-4 gap-3 no-print">
         <div className="relative">
+          <MagnifyingGlass size={16} className="absolute left-3 top-3 text-[#6B5E52]" />
+          <input
+            type="search"
+            className="es-input pl-9"
+            placeholder="Search guests or dietary notes"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
+        <select
+          className="es-input"
+          value={eventFilter}
+          onChange={(e) => {
+            setEventFilter(e.target.value);
+            setPage(1);
+          }}
+          aria-label="Filter by event"
+        >
+          <option value="All">All events</option>
+          {events.map((evt) => (
+            <option key={evt.id} value={evt.id}>
+              {evt.name}
+            </option>
+          ))}
+        </select>
+        <select
+          className="es-input"
+          value={rsvpFilter}
+          onChange={(e) => {
+            setRsvpFilter(e.target.value as 'All' | RsvpStatus);
+            setPage(1);
+          }}
+          aria-label="Filter by RSVP status"
+        >
+          <option value="All">All RSVP states</option>
+          {RSVP_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        <select
+          className="es-input"
+          value={attendanceFilter}
+          onChange={(e) => {
+            setAttendanceFilter(e.target.value as 'All' | AttendanceStatus);
+            setPage(1);
+          }}
+          aria-label="Filter by attendance"
+        >
+          <option value="All">All attendance states</option>
+          {ATTENDANCE_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {error && <ErrorBanner message={error} onRetry={load} />}
+
+      {loading ? (
+        <div className="es-surface p-6">
+          <SkeletonRows rows={6} />
+        </div>
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={<Users size={24} />}
+          title="No guests found"
+          description="Add individual guests or import a CSV spreadsheet to manage RSVPs, seating, and arrival check in."
+          actionLabel="Add guest"
+          onAction={openCreate}
+        />
+      ) : (
+        <div className="es-surface overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-[#FCF9F4] caption-4 text-[#6B5E52]">
+                  <th className="py-3 px-4 font-semibold">Guest</th>
+                  <th className="py-3 px-4 font-semibold">Event</th>
+                  <th className="py-3 px-4 font-semibold">Category</th>
+                  <th className="py-3 px-4 font-semibold">RSVP</th>
+                  <th className="py-3 px-4 font-semibold">Table</th>
+                  <th className="py-3 px-4 font-semibold">Dietary</th>
+                  <th className="py-3 px-4 font-semibold">Attendance</th>
+                  <th className="py-3 px-4 font-semibold text-right no-print">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginated.map((g) => (
+                  <tr
+                    key={g.id}
+                    className="hover:bg-[#FCF9F4] transition-colors"
+                    style={{ boxShadow: 'inset 0 1px 0 #ECE0CF' }}
+                  >
