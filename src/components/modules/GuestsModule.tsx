@@ -593,3 +593,102 @@ export function GuestsModule({
               <select
                 className="es-input"
                 value={form.rsvpStatus}
+                onChange={(e) => setForm({ ...form, rsvpStatus: e.target.value as RsvpStatus })}
+              >
+                {RSVP_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Dietary preferences">
+              <input
+                type="text"
+                className="es-input"
+                value={form.dietaryPreferences}
+                onChange={(e) => setForm({ ...form, dietaryPreferences: e.target.value })}
+              />
+            </Field>
+            <Field label="Attendance status">
+              <select
+                className="es-input"
+                value={form.attendanceStatus}
+                onChange={(e) =>
+                  setForm({ ...form, attendanceStatus: e.target.value as AttendanceStatus })
+                }
+              >
+                {ATTENDANCE_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+
+          <label className="flex items-center gap-2 body-6 text-[#252322]">
+            <input
+              type="checkbox"
+              checked={form.plusOne}
+              onChange={(e) => setForm({ ...form, plusOne: e.target.checked })}
+            />
+            Includes plus one guest
+          </label>
+
+          {form.plusOne && (
+            <Field label="Plus one name">
+              <input
+                type="text"
+                className="es-input"
+                value={form.plusOneName}
+                onChange={(e) => setForm({ ...form, plusOneName: e.target.value })}
+              />
+            </Field>
+          )}
+
+          <Field label="Special requirements">
+            <input
+              type="text"
+              className="es-input"
+              value={form.specialRequirements}
+              onChange={(e) => setForm({ ...form, specialRequirements: e.target.value })}
+              placeholder="Accessibility seating, valet pass, AV check"
+            />
+          </Field>
+
+          <Field label="Notes">
+            <textarea
+              rows={2}
+              className="es-input"
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            />
+          </Field>
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button type="button" className="btn-secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-primary" disabled={saving}>
+              {saving ? 'Saving...' : editing ? 'Save guest' : 'Add guest'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Guest Detail Modal */}
+      <Modal
+        open={detailGuest !== null}
+        title={detailGuest?.name ?? ''}
+        subtitle={detailGuest ? `${detailGuest.category} · ${eventNameMap.get(detailGuest.eventId) ?? ''}` : ''}
+        onClose={() => setDetailGuest(null)}
+        maxWidth="max-w-lg"
+      >
+        {detailGuest && (
+          <div className="flex flex-col gap-3 caption-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <p className="text-[#6B5E52]">Email</p>
+                <p className="body-5 text-[#252322]">{detailGuest.email || 'Not provided'}</p>
+              </div>
