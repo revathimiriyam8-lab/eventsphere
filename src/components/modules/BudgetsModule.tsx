@@ -425,3 +425,110 @@ export function BudgetsModule({
                                 x.status === 'Paid'
                                   ? 'text-[#1e4d38]'
                                   : x.status === 'Partial'
+                                  ? 'text-[#78500d]'
+                                  : 'text-[#771f29]'
+                              }
+                            >
+                              {x.status}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center justify-end gap-1">
+                              <button
+                                type="button"
+                                className="btn-ghost min-h-[34px] px-2"
+                                onClick={() => openEditExpense(x)}
+                                aria-label={`Edit ${x.title}`}
+                              >
+                                <PencilSimple size={16} />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-ghost min-h-[34px] px-2 text-[#771f29]"
+                                onClick={() => setDeleteExp(x)}
+                                aria-label={`Delete ${x.title}`}
+                              >
+                                <Trash size={16} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Add Category Modal */}
+      <Modal open={catModal} title="Add budget category" onClose={() => setCatModal(false)} maxWidth="max-w-md">
+        <form onSubmit={handleSaveCategory} className="flex flex-col gap-4">
+          <Field label="Event" required>
+            <select
+              className="es-input"
+              value={catForm.eventId}
+              onChange={(e) => setCatForm({ ...catForm, eventId: e.target.value })}
+            >
+              {events.map((evt) => (
+                <option key={evt.id} value={evt.id}>
+                  {evt.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Category name" required>
+            <input
+              type="text"
+              className="es-input"
+              value={catForm.name}
+              onChange={(e) => setCatForm({ ...catForm, name: e.target.value })}
+              placeholder="Lighting & Staging"
+            />
+          </Field>
+          <Field label={`Allocated budget (${settings.currency})`} required>
+            <input
+              type="number"
+              min={0}
+              step="0.01"
+              className="es-input tabular-nums"
+              value={catForm.allocatedAmount}
+              onChange={(e) => setCatForm({ ...catForm, allocatedAmount: Number(e.target.value) })}
+            />
+          </Field>
+          <Field label="Notes">
+            <input
+              type="text"
+              className="es-input"
+              value={catForm.notes}
+              onChange={(e) => setCatForm({ ...catForm, notes: e.target.value })}
+            />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setCatModal(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-primary">
+              Save category
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Add/Edit Expense Modal */}
+      <Modal
+        open={expModal}
+        title={editingExp ? 'Edit expense' : 'Record expense'}
+        onClose={() => setExpModal(false)}
+      >
+        <form onSubmit={handleSaveExpense} className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Field label="Event" required>
+              <select
+                className="es-input"
+                value={expForm.eventId}
+                onChange={(e) => setExpForm({ ...expForm, eventId: e.target.value })}
+              >
+                {events.map((evt) => (
