@@ -692,3 +692,102 @@ export function GuestsModule({
                 <p className="text-[#6B5E52]">Email</p>
                 <p className="body-5 text-[#252322]">{detailGuest.email || 'Not provided'}</p>
               </div>
+              <div>
+                <p className="text-[#6B5E52]">Phone</p>
+                <p className="body-5 text-[#252322]">{detailGuest.phone || 'Not provided'}</p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">Invitation</p>
+                <p className="body-5 text-[#252322]">{detailGuest.invitationStatus}</p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">RSVP</p>
+                <p className="body-5 text-[#252322]">{detailGuest.rsvpStatus}</p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">Seating assignment</p>
+                <p className="body-5 text-[#252322]">
+                  {detailGuest.assignedTable?.tableName ?? 'Unassigned'}
+                </p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">Attendance</p>
+                <p className="body-5 text-[#252322]">{detailGuest.attendanceStatus}</p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">Dietary</p>
+                <p className="body-5 text-[#252322]">{detailGuest.dietaryPreferences || 'None'}</p>
+              </div>
+              <div>
+                <p className="text-[#6B5E52]">Plus one</p>
+                <p className="body-5 text-[#252322]">
+                  {detailGuest.plusOne ? detailGuest.plusOneName || 'Confirmed' : 'No'}
+                </p>
+              </div>
+            </div>
+            {detailGuest.specialRequirements && (
+              <div className="pt-2">
+                <p className="text-[#6B5E52]">Special requirements</p>
+                <p className="body-6 text-[#252322]">{detailGuest.specialRequirements}</p>
+              </div>
+            )}
+            {detailGuest.checkInTime && (
+              <p className="caption-5 text-[#6B5E52] tabular-nums">
+                Checked in at {detailGuest.checkInTime.replace('T', ' ').slice(0, 16)}
+              </p>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      {/* CSV Import Modal */}
+      <Modal
+        open={importOpen}
+        title="Import guests from CSV"
+        subtitle="Include a header row containing at least name. Optional columns: email, phone, company, category, rsvp, dietary."
+        onClose={() => setImportOpen(false)}
+      >
+        <form onSubmit={handleImportCsv} className="flex flex-col gap-4">
+          <Field label="Target event" required>
+            <select
+              className="es-input"
+              value={importEventId}
+              onChange={(e) => setImportEventId(e.target.value)}
+            >
+              {events.map((evt) => (
+                <option key={evt.id} value={evt.id}>
+                  {evt.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="CSV content" required>
+            <textarea
+              rows={6}
+              className="es-input font-mono caption-2"
+              value={csvText}
+              onChange={(e) => setCsvText(e.target.value)}
+            />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setImportOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-primary">
+              Import rows
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Remove guest"
+        description={`Removing ${deleteTarget?.name} will also clear any linked seating assignment for this event.`}
+        confirmLabel="Remove guest"
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+}
