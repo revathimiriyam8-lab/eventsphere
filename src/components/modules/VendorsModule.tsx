@@ -313,3 +313,108 @@ export function VendorsModule({
                   </div>
                 </div>
                 <p className="body-6 text-[#4B433D]">{v.services || 'General vendor services.'}</p>
+                <p className="caption-2 text-[#6B5E52]">
+                  {v.contactName} {v.email ? `· ${v.email}` : ''} {v.phone ? `· ${v.phone}` : ''}
+                </p>
+                {v.eventIds.length > 0 && (
+                  <p className="caption-5 text-[#6B5E52]">
+                    Events: {v.eventIds.map((eid) => eventNameMap.get(eid) ?? eid).join(', ')}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-3">
+                <div className="es-divider" />
+                <div className="grid grid-cols-3 gap-2 tabular-nums">
+                  <div>
+                    <p className="caption-5 text-[#6B5E52]">Contract</p>
+                    <p className="body-4 text-[#252322]">
+                      {formatCurrency(v.contractAmount, settings.currency)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="caption-5 text-[#6B5E52]">Paid</p>
+                    <p className="body-4 text-[#1e4d38]">
+                      {formatCurrency(v.paidAmount, settings.currency)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="caption-5 text-[#6B5E52]">Balance</p>
+                    <p className="body-4 text-[#A94D58]">
+                      {formatCurrency(v.balance, settings.currency)}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    className="btn-primary min-h-[36px] button-xsm"
+                    onClick={() => openPayment(v)}
+                  >
+                    <CurrencyDollar size={14} />
+                    <span>Record payment</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary min-h-[36px] button-xsm"
+                    onClick={() => setHistoryVendor(v)}
+                  >
+                    History ({v.payments.length})
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost min-h-[36px] button-xsm"
+                    onClick={() => openEdit(v)}
+                  >
+                    <PencilSimple size={14} />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost min-h-[36px] button-xsm text-[#771f29] ml-auto"
+                    onClick={() => setDeleteTarget(v)}
+                    aria-label={`Delete ${v.name}`}
+                  >
+                    <Trash size={14} />
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {/* Vendor Create/Edit Modal */}
+      <Modal
+        open={modalOpen}
+        title={editing ? 'Edit vendor' : 'Add vendor'}
+        onClose={() => setModalOpen(false)}
+      >
+        <form onSubmit={handleSave} className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Field label="Vendor name" required>
+              <input
+                type="text"
+                className="es-input"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </Field>
+            <Field label="Category">
+              <select
+                className="es-input"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value as VendorCategory })}
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Contact person">
+              <input
+                type="text"
+                className="es-input"
+                value={form.contactName}
