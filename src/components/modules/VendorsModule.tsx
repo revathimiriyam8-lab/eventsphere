@@ -523,3 +523,108 @@ export function VendorsModule({
             <select
               className="es-input"
               value={paymentForm.eventId}
+              onChange={(e) => setPaymentForm({ ...paymentForm, eventId: e.target.value })}
+            >
+              {events.map((evt) => (
+                <option key={evt.id} value={evt.id}>
+                  {evt.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Date">
+              <input
+                type="date"
+                className="es-input"
+                value={paymentForm.date}
+                onChange={(e) => setPaymentForm({ ...paymentForm, date: e.target.value })}
+              />
+            </Field>
+            <Field label="Method">
+              <select
+                className="es-input"
+                value={paymentForm.method}
+                onChange={(e) =>
+                  setPaymentForm({
+                    ...paymentForm,
+                    method: e.target.value as 'Bank transfer' | 'Card' | 'Check' | 'Cash',
+                  })
+                }
+              >
+                <option>Bank transfer</option>
+                <option>Card</option>
+                <option>Check</option>
+                <option>Cash</option>
+              </select>
+            </Field>
+          </div>
+          <Field label="Reference">
+            <input
+              type="text"
+              className="es-input"
+              value={paymentForm.reference}
+              onChange={(e) => setPaymentForm({ ...paymentForm, reference: e.target.value })}
+              placeholder="INV-2026-091"
+            />
+          </Field>
+          <Field label="Note">
+            <input
+              type="text"
+              className="es-input"
+              value={paymentForm.note}
+              onChange={(e) => setPaymentForm({ ...paymentForm, note: e.target.value })}
+            />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setPaymentVendor(null)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-primary">
+              Record payment
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Payment History Modal */}
+      <Modal
+        open={historyVendor !== null}
+        title={`Payment history · ${historyVendor?.name ?? ''}`}
+        onClose={() => setHistoryVendor(null)}
+        maxWidth="max-w-lg"
+      >
+        {historyVendor && historyVendor.payments.length === 0 ? (
+          <p className="body-6 text-[#6B5E52]">No payments recorded for this vendor yet.</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {historyVendor?.payments.map((p) => (
+              <div
+                key={p.id}
+                className="p-3 rounded-lg bg-[#FCF9F4] border border-[#ECE0CF] flex items-center justify-between gap-3"
+              >
+                <div>
+                  <p className="body-5 text-[#252322]">{p.note}</p>
+                  <p className="caption-5 text-[#6B5E52] tabular-nums">
+                    {formatDateReadable(p.date, settings.dateFormat)} · {p.method} · {p.reference}
+                  </p>
+                </div>
+                <span className="body-4 text-[#1e4d38] tabular-nums">
+                  {formatCurrency(p.amount, settings.currency)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete vendor"
+        description={`Remove "${deleteTarget?.name}" from your vendor directory? Previously synced expense entries remain preserved in your financial ledger.`}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+}
